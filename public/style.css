@@ -655,7 +655,12 @@ button { border: 0; cursor: pointer; }
 }
 
 .patient-ac { display: grid; gap: 0; position: relative; }
+.ac-control { display: grid; gap: 4px; }
 .ac-input { min-height: 42px; padding: 10px 14px; border: 1px solid rgba(102,87,244,.16); border-radius: 12px; background: #fff; font-family: inherit; font-size: .88rem; width: 100%; box-sizing: border-box; }
+.ac-input.is-invalid { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,.10); }
+.ac-selection-state { color: var(--text-tertiary); font-size: .74rem; min-height: 1em; }
+.ac-selection-state.is-invalid { color: #b91c1c; font-weight: 600; }
+.form-error-visible { color: #b91c1c !important; font-weight: 600; }
 .ac-dropdown {
   position: absolute;
   z-index: 100;

@@ -206,7 +206,10 @@ function renderPatientAutocomplete(containerId, fieldName, selectedPatientId) {
   const patient = selectedPatientId && snapshot ? snapshot.patients.find(p => p.id === selectedPatientId) : null;
   const display = patient ? `${patient.firstName}${patient.lastName ? ' ' + patient.lastName : ''}` : '';
   container.innerHTML = `
-    <input type="text" class="ac-input placeholder="Search patient by name, clinic ID, or phone..." value="${escapeHtml(display)}" autocomplete="off" data-ac-field="${fieldName}" />
+    <div class="ac-control">
+      <input type="text" class="ac-input" placeholder="Search patient by name, clinic ID, or phone..." value="${escapeHtml(display)}" autocomplete="off" data-ac-field="${fieldName}" aria-autocomplete="list" />
+      <span class="ac-selection-state" aria-live="polite">${patient ? `Selected: ${escapeHtml(patient.firstName)}${patient.lastName ? ' ' + escapeHtml(patient.lastName) : ''}` : 'Select a patient from the results'}</span>
+    </div>
     <input type="hidden" class="ac-hidden" name="${fieldName}" value="${selectedPatientId || ''}" />
     <div class="ac-dropdown" hidden></div>`;
   const textInput = container.querySelector('.ac-input');
@@ -216,18 +219,26 @@ function renderPatientAutocomplete(containerId, fieldName, selectedPatientId) {
 function setupAutocomplete(textInput, container) {
   const hidden = container.querySelector('.ac-hidden');
   const dropdown = container.querySelector('.ac-dropdown');
+  const state = container.querySelector('.ac-selection-state');
+
+  const setState = (message, invalid = false) => {
+    if (state) { state.textContent = message; state.classList.toggle('is-invalid', invalid); }
+    textInput.classList.toggle('is-invalid', invalid);
+    textInput.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+  };
 
   textInput.addEventListener('input', () => {
     if (!snapshot) return;
     const q = textInput.value.toLowerCase().trim();
     hidden.value = '';
+    setState(q ? 'Select a patient from the results' : 'Search and select a patient', Boolean(q));
     if (!q) { dropdown.hidden = true; return; }
     const matches = snapshot.patients.filter(p =>
       `${p.firstName} ${p.lastName || ''}`.toLowerCase().includes(q) ||
       (p.clinicPatientId && p.clinicPatientId.toLowerCase().includes(q)) ||
       p.phone.includes(q) || p.patientCode.toLowerCase().includes(q)
     ).slice(0, 8);
-    if (!matches.length) { dropdown.hidden = true; return; }
+    if (!matches.length) { setState('No matching patient found', true); dropdown.hidden = true; return; }
     dropdown.hidden = false;
     dropdown.innerHTML = matches.map(p =>
       `<div class="ac-item" data-patient-id="${p.id}"><strong>${escapeHtml(p.firstName)} ${escapeHtml(p.lastName || '')}</strong><small>${p.clinicPatientId ? 'ID: ' + p.clinicPatientId + ' · ' : ''}${p.phone}${p.email ? ' · ' + p.email : ''}</small></div>`
@@ -242,6 +253,7 @@ function setupAutocomplete(textInput, container) {
     if (!patient) return;
     textInput.value = `${patient.firstName}${patient.lastName ? ' ' + patient.lastName : ''}`;
     hidden.value = pid;
+    setState(`Selected: ${patient.firstName}${patient.lastName ? ' ' + patient.lastName : ''}`);
     dropdown.hidden = true;
     // Dispatch patient-selected event for billing autoload
     container.dispatchEvent(new CustomEvent('patient-selected', { detail: { patientId: pid, patient } }));
@@ -256,7 +268,10 @@ function setupAutocomplete(textInput, container) {
     if (!container.contains(e.target)) dropdown.hidden = true;
   });
 
-  textInput.addEventListener('blur', () => setTimeout(() => { dropdown.hidden = true; }, 200));
+  textInput.addEventListener('blur', () => setTimeout(() => {
+    dropdown.hidden = true;
+    if (!hidden.value && textInput.value.trim()) setState('Select a patient from the results', true);
+  }, 200));
 }
 
 // ── Consultation context: shows the selected patient's medical history, the current
@@ -1834,7 +1849,15 @@ document.querySelector('#appointment-form').addEventListener('submit', async (ev
   event.preventDefault();
   const data = formDataWithAc(event.target);
   const err = document.querySelector('#appointment-error');
+  const patientInput = event.target.querySelector('#appointment-patient-ac .ac-input');
+  if (!String(data.patientId || '').trim()) {
+    if (err) { err.textContent = 'Please select a patient from the search results before booking the appointment.'; err.classList.add('form-error-visible'); }
+    patientInput?.classList.add('is-invalid');
+    patientInput?.focus();
+    return;
+  }
   const serviceSelect = document.querySelector('#appointment-service-select');
+  err?.classList.remove('form-error-visible');
   const selectedIds = Array.from(serviceSelect.selectedOptions).map(o => o.value).filter(Boolean);
   const selectedServices = (snapshot.services || []).filter(s => selectedIds.includes(s.id));
   const payload = {

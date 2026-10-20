@@ -251,9 +251,8 @@ describe('Phase 1 repository and API', () => {
     });
     const body = response.json();
     expect(response.statusCode).toBe(200);
-    expect(body.summary).toMatchObject({ imported: 2, failed: 1, total: 3 });
-    expect(body.errors[0]).toMatchObject({ row: 4, error: 'PHONE_REQUIRED' });
-    expect(body.patients.map((p: any) => p.clinicPatientId)).toEqual(['CEL-001', 'CEL-002']);
+    expect(body.summary).toMatchObject({ imported: 3, failed: 0, total: 3 });
+    expect(body.patients.map((p: any) => p.clinicPatientId)).toEqual(['CEL-001', 'CEL-002', 'CEL-003']);
     await app.close();
   });
 

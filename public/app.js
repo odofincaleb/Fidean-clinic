@@ -957,6 +957,15 @@ function render() {
     const serviceOptions = snapshot.services.map((item) => option(item.id, `${item.name} (${item.durationMinutes}min · ₦${item.priceKobo.toLocaleString()})`)).join('');
     document.querySelector('#appointment-service-select').innerHTML = serviceOptions;
     document.querySelector('#queue-service-select').innerHTML = `<option value="">Select service</option>${serviceOptions}`;
+    const queueServiceSelect = document.querySelector('#queue-service-select');
+    const queueServiceSearch = document.querySelector('#queue-service-search');
+    if (queueServiceSearch && queueServiceSelect && !queueServiceSearch._bound) {
+      queueServiceSearch._bound = true;
+      queueServiceSearch.addEventListener('input', () => {
+        const query = queueServiceSearch.value.trim().toLowerCase();
+        [...queueServiceSelect.options].forEach((opt) => { opt.hidden = Boolean(query) && !opt.textContent.toLowerCase().includes(query); });
+      });
+    }
     const serviceSearch = document.querySelector('#appointment-service-search');
     const serviceSelect = document.querySelector('#appointment-service-select');
     if (serviceSearch && !serviceSearch._bound) {

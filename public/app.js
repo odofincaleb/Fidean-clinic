@@ -3317,7 +3317,7 @@ document.addEventListener('click', async (e) => {
   const deleteService = e.target.closest('[data-delete-service]');
   if (deleteService) {
     if (!confirm('Delete this service?')) return;
-    const response = await fetch(`/api/services/${deleteService.dataset.deleteService}`, { method: 'DELETE', headers: headers() });
+    const response = await fetch(`/api/services/${deleteService.dataset.deleteService}`, { method: 'DELETE', headers: headers(), body: '{}' });
     const body = await response.json().catch(() => ({}));
     if (!response.ok || body.ok === false) {
       alert(body.error || 'Unable to delete this service.');

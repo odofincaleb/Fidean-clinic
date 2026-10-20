@@ -661,6 +661,54 @@ function renderDashboard() {
   ].map(s => `<article class="dash-stat"><strong>${s.value}</strong><span>${s.label}</span></article>`).join('');
 }
 
+function renderDoctorOnCall() {
+  const host = document.querySelector('#doctor-on-call');
+  if (!host) return;
+  const branchId = document.querySelector('#appointment-form [name="branchId"]')?.value || '';
+  if (!branchId) { host.innerHTML = ''; return; }
+  const now = new Date();
+  const windowStart = new Date(now);
+  windowStart.setMinutes(0, 0, 0);
+  const hours = Array.from({ length: 24 }, (_, i) => new Date(windowStart.getTime() + i * 3600000));
+  const schedules = (snapshot.doctorSchedules || []).filter((s) => s.active && s.branchId === branchId);
+  const appointments = (snapshot.appointments || []).filter((a) => a.branchId === branchId && ['requested', 'confirmed', 'checked_in', 'completed'].includes(a.status));
+  const services = snapshot.services || [];
+  const durationFor = (appointment) => String(appointment.serviceName || '').split(' + ').filter(Boolean).reduce((total, name) => total + (services.find((s) => s.name.toLowerCase() === name.trim().toLowerCase())?.durationMinutes || 30), 0);
+  const isScheduled = (schedule, slot) => {
+    if (schedule.weekday !== slot.getUTCDay()) return false;
+    const slotStart = slot.getUTCHours() * 60 + slot.getUTCMinutes();
+    const slotEnd = slotStart + 60;
+    const scheduleStart = Number(schedule.startsAt.slice(0, 2)) * 60 + Number(schedule.startsAt.slice(3, 5));
+    const scheduleEnd = Number(schedule.endsAt.slice(0, 2)) * 60 + Number(schedule.endsAt.slice(3, 5));
+    return slotEnd > scheduleStart && slotStart < scheduleEnd;
+  };
+  const doctors = (snapshot.members || []).filter((member) => isBookableDoc(member) && member.status === 'active' && schedules.some((s) => s.doctorMemberId === member.id && hours.some((slot) => isScheduled(s, slot))));
+  if (!doctors.length) {
+    host.innerHTML = '<h3>Doctors on call in the next 24 hours</h3><p class="doctor-on-call-subtitle">No doctors have an active schedule for this branch in the next 24 hours.</p>';
+    return;
+  }
+  const hourLabel = (slot) => slot.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+  const rows = doctors.map((doctor) => {
+    const doctorSchedules = schedules.filter((s) => s.doctorMemberId === doctor.id);
+    const cells = hours.map((slot) => {
+      const slotEnd = new Date(slot.getTime() + 3600000);
+      const onCall = doctorSchedules.some((s) => isScheduled(s, slot));
+      const booked = onCall && appointments.some((a) => a.doctorMemberId === doctor.id && new Date(a.startsAt) < slotEnd && new Date(new Date(a.startsAt).getTime() + durationFor(a) * 60000) > slot);
+      const cls = booked ? 'booked' : (onCall ? 'free' : 'off');
+      const label = booked ? 'Booked' : (onCall ? 'Free' : 'Off call');
+      return `<button type="button" class="doctor-on-call-hour ${cls}" title="${hourLabel(slot)} · ${label}" ${onCall && !booked ? `data-doctor-slot="${slot.toISOString()}"` : ''}><strong>${hourLabel(slot).replace(':00', '')}</strong><span>${booked ? 'Booked' : (onCall ? 'Free' : '—')}</span></button>`;
+    }).join('');
+    return `<div class="doctor-on-call-row"><div class="doctor-on-call-name">${escapeHtml(docLabel(doctor))}</div><div class="doctor-on-call-hours">${cells}</div></div>`;
+  }).join('');
+  host.innerHTML = `<h3>Doctors on call in the next 24 hours</h3><p class="doctor-on-call-subtitle">${windowStart.toLocaleString([], { dateStyle: 'medium' })} · select a grey hour to use it for booking</p><div class="doctor-on-call-legend"><span><i class="doctor-on-call-swatch free"></i>Free / bookable</span><span><i class="doctor-on-call-swatch booked"></i>Booked</span><span><i class="doctor-on-call-swatch off"></i>Off call</span></div>${rows}`;
+  host.querySelectorAll('[data-doctor-slot]').forEach((button) => button.addEventListener('click', () => {
+    const date = new Date(button.dataset.doctorSlot);
+    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const startsAt = document.querySelector('#appointment-form [name="startsAt"]');
+    if (startsAt) startsAt.value = local;
+  }));
+}
+
 function render() {
   if (!snapshot) return;
   document.querySelector('#app-loading')?.remove();
@@ -791,6 +839,9 @@ function render() {
     const apptOptions = `<option value="">None</option>` + snapshot.appointments.map((item) => option(item.id, item.serviceName)).join('');
     const encounterOptions = `<option value="">No consultation</option>` + snapshot.encounters.map((item) => option(item.id, item.reason || item.id)).join('');
     document.querySelector('#appointment-form [name=branchId]').innerHTML = branchOptions;
+    const appointmentBranchSelect = document.querySelector('#appointment-form [name=branchId]');
+    if (appointmentBranchSelect) appointmentBranchSelect._onCallBound = appointmentBranchSelect._onCallBound || appointmentBranchSelect.addEventListener('change', renderDoctorOnCall);
+    renderDoctorOnCall();
     document.querySelector('#appointment-form [name=doctorMemberId]').innerHTML = `<option value="">No doctor</option>${doctorOptions}`;
     const serviceOptions = snapshot.services.map((item) => option(item.id, `${item.name} (${item.durationMinutes}min · ₦${item.priceKobo.toLocaleString()})`)).join('');
     document.querySelector('#appointment-service-select').innerHTML = serviceOptions;

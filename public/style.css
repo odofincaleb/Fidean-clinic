@@ -1045,6 +1045,21 @@ button { border: 0; cursor: pointer; }
 /* Consultation context panel */
 .consult-context{background:#f8f5ff;border:1px solid #e9e2f7;border-radius:12px;padding:12px 14px;margin:6px 0 10px;font-size:.9rem;line-height:1.7}
 .consult-history-heading{margin:16px 0 8px;color:var(--purple-strong);font-size:.85rem;font-weight:800;text-transform:uppercase;letter-spacing:.4px}
+.doctor-on-call{margin:14px 0 4px;padding:14px;border:1px solid var(--border);border-radius:12px;background:#fbfbfe}
+.doctor-on-call h3{margin:0 0 4px;font-size:.95rem;color:var(--text-primary)}
+.doctor-on-call-subtitle{margin:0 0 10px;color:var(--text-tertiary);font-size:.78rem}
+.doctor-on-call-legend{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px;font-size:.75rem;color:var(--text-secondary)}
+.doctor-on-call-legend span{display:inline-flex;align-items:center;gap:5px}
+.doctor-on-call-swatch{width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.12);display:inline-block}
+.doctor-on-call-swatch.free{background:#e5e7eb}.doctor-on-call-swatch.booked{background:#bbf7d0}.doctor-on-call-swatch.off{background:#f3f4f6}
+.doctor-on-call-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;margin-top:8px}
+.doctor-on-call-name{font-weight:700;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doctor-on-call-hours{display:grid;grid-template-columns:repeat(24,minmax(28px,1fr));gap:3px;min-width:0}
+.doctor-on-call-hour{min-height:42px;padding:4px 2px;border-radius:5px;border:1px solid #e5e7eb;background:#f3f4f6;color:#9ca3af;text-align:center;font-size:.62rem;line-height:1.15}
+.doctor-on-call-hour.free{background:#e5e7eb;border-color:#d1d5db;color:#374151;cursor:pointer}
+.doctor-on-call-hour.booked{background:#bbf7d0;border-color:#86efac;color:#166534}
+.doctor-on-call-hour strong{display:block;font-size:.66rem}
+@media (max-width:720px){.doctor-on-call{overflow-x:auto}.doctor-on-call-row{grid-template-columns:110px 672px}.doctor-on-call-hours{grid-template-columns:repeat(24,26px)}}
 .consult-context h4{margin:0 0 6px;color:var(--purple-strong);font-size:.85rem;text-transform:uppercase;letter-spacing:.4px}
 .consult-context div{margin:2px 0}
 

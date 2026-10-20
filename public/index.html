@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Fidean Clinic SaaS</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%233c2dc4'/></svg>" />
-  <link rel="stylesheet" href="/style.css?v=70" />
+  <link rel="stylesheet" href="/style.css?v=71" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -587,7 +587,6 @@
             <div class="form-grid-2"><input name="consultDosage" placeholder="Dosage" /><input name="consultFrequency" placeholder="Frequency" /><input name="consultDuration" placeholder="Duration" /><input name="consultInstructions" placeholder="Instructions" /></div>
             <input type="hidden" name="consultInventoryItemId" id="consult-inventory-item-id" value="" />
           </fieldset>
-          <button type="submit">Save consultation</button>
         </form>
         <section class="consultation-queue-panel" id="consultation-queue-panel">
           <h3>Waiting patients</h3>
@@ -634,6 +633,7 @@
         <div id="referral-list" class="cards"></div>
         <div id="encounter-history-heading" class="consult-history-heading" hidden>Patient consultation history</div>
         <div id="encounter-list" class="cards" hidden></div>
+        <button type="submit" form="encounter-form" class="consultation-save-button">Save consultation</button>
         <div class="notif-actions" style="margin-top:14px">
           <button type="button" class="btn-outline" id="open-private-note-btn">📝 Send private note to a doctor</button>
         </div>
@@ -1141,7 +1141,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=consultation-workspace-v04" type="module"></script>
+  <script src="/app.js?v=consultation-workspace-v05" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

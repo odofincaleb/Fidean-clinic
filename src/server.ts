@@ -78,8 +78,10 @@ const memberPatch = z.object({
   licenseNumber: z.string().optional(),
   specialistTag: z.string().optional(),
 });
-const patientInput = z.object({ tenantId: z.string().min(1), branchId: z.string().optional(), clinicPatientId: z.string().optional(), firstName: z.string().min(1), lastName: z.string().optional(), phone: z.string().optional(), email: z.string().email().optional(), altPhone: z.string().optional(), dob: z.string().optional(), gender: z.string().optional(), bloodGroup: z.string().optional(), address: z.string().optional(), city: z.string().optional(), state: z.string().optional(), medicalHistory: z.string().optional() });
-const patientPatch = z.object({ branchId: z.string().optional(), clinicPatientId: z.string().optional(), firstName: z.string().min(1).optional(), lastName: z.string().optional(), phone: z.string().min(5).optional(), email: z.string().email().optional(), altPhone: z.string().optional(), dob: z.string().optional(), gender: z.string().optional(), bloodGroup: z.string().optional(), address: z.string().optional(), city: z.string().optional(), state: z.string().optional(), medicalHistory: z.string().optional() });
+const optionalGender = z.preprocess((value) => value === '' ? undefined : value, z.enum(['male', 'female']).optional());
+const optionalPhone = z.preprocess((value) => value === '' ? undefined : value, z.string().min(5).optional());
+const patientInput = z.object({ tenantId: z.string().min(1), branchId: z.string().optional(), clinicPatientId: z.string().optional(), firstName: z.string().min(1), lastName: z.string().optional(), phone: z.string().optional(), email: z.string().email().optional(), altPhone: z.string().optional(), dob: z.string().optional(), gender: optionalGender, bloodGroup: z.string().optional(), address: z.string().optional(), city: z.string().optional(), state: z.string().optional(), medicalHistory: z.string().optional() });
+const patientPatch = z.object({ branchId: z.string().optional(), clinicPatientId: z.string().optional(), firstName: z.string().min(1).optional(), lastName: z.string().optional(), phone: optionalPhone, email: z.string().email().optional(), altPhone: z.string().optional(), dob: z.string().optional(), gender: optionalGender, bloodGroup: z.string().optional(), address: z.string().optional(), city: z.string().optional(), state: z.string().optional(), medicalHistory: z.string().optional() });
 const patientImportMapping = z.object({
   clinicPatientId: z.string().optional(),
   firstName: z.string(),

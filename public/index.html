@@ -338,14 +338,13 @@
           <input name="firstName" placeholder="First name *" required />
           <input name="lastName" placeholder="Last name" />
           <input name="email" type="email" placeholder="Email address" />
-          <input name="phone" placeholder="Phone *" required />
+          <input name="phone" placeholder="Phone (optional)" />
           <input name="altPhone" placeholder="Alternate phone" />
           <input name="dob" type="date" placeholder="Date of birth" />
           <select name="gender">
             <option value="">Gender</option>
             <option value="male">Male</option>
             <option value="female">Female</option>
-            <option value="other">Other</option>
           </select>
           <select name="bloodGroup">
             <option value="">Blood group</option>
@@ -1144,7 +1143,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=queue-completion-fix-v01" type="module"></script>
+  <script src="/app.js?v=patient-validation-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

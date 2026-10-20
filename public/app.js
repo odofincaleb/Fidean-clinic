@@ -2772,7 +2772,7 @@ function renderPatientSubTab(subtab, patient) {
       <div class="detail-field"><label>Phone</label><input name="phone" value="${escapeHtml(patient.phone)}" /></div>
       <div class="detail-field"><label>Alt Phone</label><input name="altPhone" value="${escapeHtml(patient.altPhone || '')}" /></div>
       <div class="detail-field"><label>Date of Birth</label><input name="dob" type="date" value="${patient.dob ? patient.dob.slice(0,10) : ''}" /></div>
-      <div class="detail-field"><label>Gender</label><select name="gender"><option value="">Select</option><option value="male" ${patient.gender === 'male' ? 'selected' : ''}>Male</option><option value="female" ${patient.gender === 'female' ? 'selected' : ''}>Female</option><option value="other" ${patient.gender === 'other' ? 'selected' : ''}>Other</option></select></div>
+      <div class="detail-field"><label>Gender</label><select name="gender"><option value="">Select</option><option value="male" ${patient.gender === 'male' ? 'selected' : ''}>Male</option><option value="female" ${patient.gender === 'female' ? 'selected' : ''}>Female</option></select></div>
       <div class="detail-field"><label>Blood Group</label><select name="bloodGroup"><option value="">Select</option>${['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(g => `<option value="${g}" ${patient.bloodGroup === g ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
       <div class="detail-field"><label>Address</label><input name="address" value="${escapeHtml(patient.address || '')}" /></div>
       <div class="detail-field"><label>City</label><input name="city" value="${escapeHtml(patient.city || '')}" /></div>

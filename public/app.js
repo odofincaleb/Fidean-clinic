@@ -305,6 +305,10 @@ function renderServiceAutocomplete(containerId, selectedServiceId = '') {
     ).join('');
     dropdown.hidden = false;
   });
+  dropdown.addEventListener('pointerdown', (event) => {
+    const item = event.target.closest('.ac-item');
+    if (item) event.preventDefault();
+  });
   dropdown.addEventListener('click', (event) => {
     const item = event.target.closest('.ac-item');
     if (!item) return;
@@ -322,6 +326,49 @@ function renderServiceAutocomplete(containerId, selectedServiceId = '') {
     dropdown.hidden = true;
     if (!hidden.value && input.value.trim()) setState('Select a service from the results', true);
   }, 200));
+}
+
+function renderMultiServiceAutocomplete() {
+  const container = document.querySelector('#appointment-service-ac');
+  if (!container || !snapshot || container._serviceBound) return;
+  const input = container.querySelector('.ac-input');
+  const select = container.querySelector('#appointment-service-select');
+  const dropdown = container.querySelector('.ac-dropdown');
+  const summary = container.querySelector('#appointment-selected-services');
+  container._serviceBound = true;
+  const redraw = () => {
+    const selected = [...select.options].filter((option) => option.selected);
+    summary.innerHTML = selected.length ? selected.map((option) => `<button type="button" class="service-chip" data-remove-service="${option.value}">${escapeHtml(option.textContent)} ×</button>`).join('') : 'No services selected';
+  };
+  input.addEventListener('input', () => {
+    const query = input.value.trim().toLowerCase();
+    if (!query) { dropdown.hidden = true; return; }
+    const selectedIds = new Set([...select.selectedOptions].map((option) => option.value));
+    const matches = snapshot.services.filter((service) => !selectedIds.has(service.id) && `${service.name} ${service.description || ''}`.toLowerCase().includes(query)).slice(0, 8);
+    dropdown.innerHTML = matches.map((service) => `<div class="ac-item" data-service-id="${service.id}"><strong>${escapeHtml(service.name)}</strong><small>${service.durationMinutes} min · ₦${service.priceKobo.toLocaleString()}</small></div>`).join('');
+    dropdown.hidden = !matches.length;
+  });
+  dropdown.addEventListener('pointerdown', (event) => { if (event.target.closest('.ac-item')) event.preventDefault(); });
+  dropdown.addEventListener('click', (event) => {
+    const item = event.target.closest('.ac-item');
+    if (!item) return;
+    const service = snapshot.services.find((entry) => entry.id === item.dataset.serviceId);
+    if (!service) return;
+    let option = [...select.options].find((entry) => entry.value === service.id);
+    if (!option) { option = new Option(service.name, service.id); select.add(option); }
+    option.selected = true;
+    input.value = '';
+    dropdown.hidden = true;
+    redraw();
+  });
+  summary.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-remove-service]');
+    if (!button) return;
+    const option = [...select.options].find((entry) => entry.value === button.dataset.removeService);
+    if (option) option.remove();
+    redraw();
+  });
+  redraw();
 }
 
 // ── Consultation context: shows the selected patient's medical history, the current
@@ -1019,19 +1066,10 @@ function render() {
     renderWaitingQueue();
     document.querySelector('#appointment-form [name=doctorMemberId]').innerHTML = `<option value="">No doctor</option>${doctorOptions}`;
     const serviceOptions = snapshot.services.map((item) => option(item.id, `${item.name} (${item.durationMinutes}min · ₦${item.priceKobo.toLocaleString()})`)).join('');
-    document.querySelector('#appointment-service-select').innerHTML = serviceOptions;
+    const appointmentServiceSelect = document.querySelector('#appointment-service-select');
+    if (!document.querySelector('#appointment-service-ac')?._serviceBound) appointmentServiceSelect.innerHTML = serviceOptions;
+    renderMultiServiceAutocomplete();
     renderServiceAutocomplete('queue-service-ac');
-    const serviceSearch = document.querySelector('#appointment-service-search');
-    const serviceSelect = document.querySelector('#appointment-service-select');
-    if (serviceSearch && !serviceSearch._bound) {
-      serviceSearch._bound = true;
-      serviceSearch.addEventListener('input', () => {
-        const query = serviceSearch.value.trim().toLowerCase();
-        [...serviceSelect.options].forEach((opt) => { opt.hidden = Boolean(query) && !opt.textContent.toLowerCase().includes(query); });
-      });
-    }
-    if (serviceSelect) serviceSelect._summaryBound = serviceSelect._summaryBound || serviceSelect.addEventListener('change', updateAppointmentServiceSummary);
-    updateAppointmentServiceSummary();
     document.querySelector('#availability-form [name=branchId]').innerHTML = branchOptions;
     document.querySelector('#availability-form [name=doctorMemberId]').innerHTML = doctorOptions;
     document.querySelector('#calendar-filter [name=branchId]').innerHTML = `<option value="">All branches</option>${branchOptions}`;

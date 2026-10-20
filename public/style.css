@@ -345,6 +345,7 @@ button { border: 0; cursor: pointer; }
 #appointment-service-select option:checked{background:#6657f4 linear-gradient(0deg,#6657f4,#6657f4);color:#fff;font-weight:700}
 #appointment-service-select option:checked::before{content:'✓ '}
 .selected-services-summary{display:block;margin-top:6px;color:var(--purple-strong);font-size:.78rem;font-weight:700;line-height:1.45}
+.service-chip{display:inline-flex;align-items:center;gap:4px;margin:3px 4px 0 0;padding:5px 8px;border:1px solid rgba(102,87,244,.2);border-radius:999px;background:#f6f3ff;color:var(--purple-strong);font:inherit;font-size:.76rem;cursor:pointer}
 .auth-error {
   margin: 0 0 12px;
   padding: 12px 14px;

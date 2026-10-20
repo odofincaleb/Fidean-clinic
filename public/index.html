@@ -416,8 +416,14 @@
           <label>Branch <select name="branchId" required></select></label>
           <label>Patient <div class="patient-ac" id="appointment-patient-ac"></div></label>
           <label>Doctor <select name="doctorMemberId"><option value="">No doctor</option></select></label>
-          <label>Search services <input id="appointment-service-search" placeholder="Type to filter services..." autocomplete="off" /></label>
-          <label>Services (hold Ctrl to select multiple) <select name="serviceName" id="appointment-service-select" multiple required style="min-height:80px"></select><span id="appointment-selected-services" class="selected-services-summary">No services selected</span></label>
+          <label>Services
+            <div id="appointment-service-ac" class="autocomplete-wrap">
+              <input id="appointment-service-search" class="ac-input" placeholder="Search and select one or more services..." autocomplete="off" aria-autocomplete="list" />
+              <div id="appointment-selected-services" class="selected-services-summary">No services selected</div>
+              <div class="ac-dropdown" hidden></div>
+              <select name="serviceName" id="appointment-service-select" multiple required hidden></select>
+            </div>
+          </label>
           <label>Date & time <input name="startsAt" type="datetime-local" required /></label>
           <button type="submit">Book appointment</button>
         </form>
@@ -1149,7 +1155,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=service-autocomplete-v01" type="module"></script>
+  <script src="/app.js?v=multi-service-autocomplete-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

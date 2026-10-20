@@ -274,6 +274,56 @@ function setupAutocomplete(textInput, container) {
   }, 200));
 }
 
+function renderServiceAutocomplete(containerId, selectedServiceId = '') {
+  const container = document.querySelector(`#${containerId}`);
+  if (!container || !snapshot) return;
+  const input = container.querySelector('.ac-input');
+  const hidden = container.querySelector('.ac-hidden');
+  const dropdown = container.querySelector('.ac-dropdown');
+  const state = container.querySelector('.ac-selection-state');
+  if (container._serviceBound) {
+    hidden.value = selectedServiceId || '';
+    return;
+  }
+  container._serviceBound = true;
+  const setState = (message, invalid = false) => {
+    state.textContent = message;
+    state.classList.toggle('is-invalid', invalid);
+    input.classList.toggle('is-invalid', invalid);
+  };
+  input.addEventListener('input', () => {
+    const query = input.value.trim().toLowerCase();
+    hidden.value = '';
+    setState(query ? 'Select a service from the results' : 'Search and select a service', Boolean(query));
+    if (!query) { dropdown.hidden = true; return; }
+    const matches = snapshot.services.filter((service) =>
+      `${service.name} ${service.description || ''}`.toLowerCase().includes(query)
+    ).slice(0, 8);
+    if (!matches.length) { setState('No matching service found', true); dropdown.hidden = true; return; }
+    dropdown.innerHTML = matches.map((service) =>
+      `<div class="ac-item" data-service-id="${service.id}"><strong>${escapeHtml(service.name)}</strong><small>${service.durationMinutes} min · ₦${service.priceKobo.toLocaleString()}</small></div>`
+    ).join('');
+    dropdown.hidden = false;
+  });
+  dropdown.addEventListener('click', (event) => {
+    const item = event.target.closest('.ac-item');
+    if (!item) return;
+    const service = snapshot.services.find((entry) => entry.id === item.dataset.serviceId);
+    if (!service) return;
+    input.value = service.name;
+    hidden.value = service.id;
+    setState(`Selected: ${service.name}`);
+    dropdown.hidden = true;
+  });
+  document.addEventListener('click', (event) => {
+    if (!container.contains(event.target)) dropdown.hidden = true;
+  });
+  input.addEventListener('blur', () => setTimeout(() => {
+    dropdown.hidden = true;
+    if (!hidden.value && input.value.trim()) setState('Select a service from the results', true);
+  }, 200));
+}
+
 // ── Consultation context: shows the selected patient's medical history, the current
 //    appointment/service, and how many prior consultations/prescriptions they have.
 function refreshEncounterContext() {
@@ -970,16 +1020,7 @@ function render() {
     document.querySelector('#appointment-form [name=doctorMemberId]').innerHTML = `<option value="">No doctor</option>${doctorOptions}`;
     const serviceOptions = snapshot.services.map((item) => option(item.id, `${item.name} (${item.durationMinutes}min · ₦${item.priceKobo.toLocaleString()})`)).join('');
     document.querySelector('#appointment-service-select').innerHTML = serviceOptions;
-    document.querySelector('#queue-service-select').innerHTML = `<option value="">Select service</option>${serviceOptions}`;
-    const queueServiceSelect = document.querySelector('#queue-service-select');
-    const queueServiceSearch = document.querySelector('#queue-service-search');
-    if (queueServiceSearch && queueServiceSelect && !queueServiceSearch._bound) {
-      queueServiceSearch._bound = true;
-      queueServiceSearch.addEventListener('input', () => {
-        const query = queueServiceSearch.value.trim().toLowerCase();
-        [...queueServiceSelect.options].forEach((opt) => { opt.hidden = Boolean(query) && !opt.textContent.toLowerCase().includes(query); });
-      });
-    }
+    renderServiceAutocomplete('queue-service-ac');
     const serviceSearch = document.querySelector('#appointment-service-search');
     const serviceSelect = document.querySelector('#appointment-service-select');
     if (serviceSearch && !serviceSearch._bound) {

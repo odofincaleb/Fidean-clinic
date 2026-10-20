@@ -780,20 +780,21 @@ function renderWaitingQueue() {
 
 function renderDoctorQueuePreview() {
   const guide = document.querySelector('#doctor-consulting-guide');
-  const host = document.querySelector('#doctor-queue-preview');
-  if (!guide || !host) return;
+  const hosts = [...document.querySelectorAll('#doctor-queue-preview, #doctor-consultation-queue-preview')];
+  if (!hosts.length) return;
   const isDoctor = currentRoles.some((role) => ['doctor', 'radiologist', 'therapist', 'lab_technician'].includes(role));
-  guide.hidden = !isDoctor;
+  if (guide) guide.hidden = !isDoctor;
+  document.querySelector('#consultation-queue-panel')?.toggleAttribute('hidden', !isDoctor);
   if (!isDoctor) return;
   const patients = new Map((snapshot?.patients || []).map((patient) => [patient.id, patient]));
   const active = waitingQueue.filter((entry) => ['waiting', 'called', 'in_progress'].includes(entry.status));
-  if (!active.length) { host.innerHTML = '<p class="dash-empty">No patients are waiting right now.</p>'; return; }
-  host.innerHTML = active.slice(0, 8).map((entry, index) => {
+  const markup = !active.length ? '<p class="dash-empty">No patients are waiting right now.</p>' : active.slice(0, 8).map((entry, index) => {
     const patient = patients.get(entry.patientId);
     const name = patient ? patientLabel(patient) : 'Patient record unavailable';
     const claim = entry.status === 'waiting' ? `<button type="button" class="secondary-action" data-doctor-queue-claim="${entry.id}">Claim & consult</button>` : `<span class="queue-status">${escapeHtml(String(entry.status).replace('_', ' '))}</span>`;
     return `<div class="doctor-queue-row"><strong>#${index + 1} · ${escapeHtml(name)}</strong><span>${claim}</span></div>`;
   }).join('');
+  hosts.forEach((host) => { host.innerHTML = markup; });
 }
 
 async function loadWaitingQueue() {
@@ -1076,7 +1077,14 @@ function render() {
     //    consultations & prescriptions. Refreshes when the doctor picks a patient or
     //    an appointment for this consultation.
     const encAc = document.querySelector('#encounter-patient-ac');
-    encAc._ctxBound = encAc._ctxBound || (encAc.addEventListener('patient-selected', (event) => { refreshEncounterContext(); renderEncounterHistory(event.detail?.patientId || ''); }, { once: false }));
+    encAc._ctxBound = encAc._ctxBound || (encAc.addEventListener('patient-selected', (event) => {
+      const selectedPatientId = event.detail?.patientId || '';
+      const appointmentSelect = document.querySelector('#encounter-appointment-select');
+      const matchingAppointments = (snapshot.appointments || []).filter((appointment) => appointment.patientId === selectedPatientId && ['requested', 'confirmed', 'checked_in'].includes(appointment.status)).sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+      if (appointmentSelect) appointmentSelect.value = matchingAppointments[0]?.id || '';
+      refreshEncounterContext();
+      renderEncounterHistory(selectedPatientId);
+    }, { once: false }));
     const encApptSel = document.querySelector('#encounter-appointment-select');
     encApptSel._ctxBound = encApptSel._ctxBound || (encApptSel.addEventListener('change', () => refreshEncounterContext(), { once: false }));
     refreshEncounterContext();
@@ -2110,6 +2118,14 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
   const isDoctorRole = ['doctor','radiologist','therapist','lab_technician'].some((r) => currentRoles.includes(r));
   const doctorMemberId = isDoctorRole ? currentMemberId : (data.doctorMemberId || undefined);
   const specialistPayload = buildSpecialistPayload();
+  const consultationPrescription = {
+    medication: String(data.consultMedication || '').trim(),
+    dosage: data.consultDosage || undefined,
+    frequency: data.consultFrequency || undefined,
+    duration: data.consultDuration || undefined,
+    instructions: data.consultInstructions || undefined,
+    inventoryItemId: data.consultInventoryItemId || undefined,
+  };
   const result = await submitOrQueue(event.target, {
     entityType: 'encounter',
     endpoint: '/api/encounters',
@@ -2127,10 +2143,17 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
     },
   });
   if (result.ok) {
-    if (activeQueueEntryId && result.body?.encounter?.id) {
+    const encounterId = result.body?.encounter?.id;
+    let successMessage = 'Consultation saved.';
+    if (consultationPrescription.medication && encounterId) {
+      const rxResponse = await fetch('/api/prescriptions', { method: 'POST', headers: headers(), body: JSON.stringify({ tenantId, encounterId, patientId, notes: consultationPrescription.instructions, items: [{ ...consultationPrescription }] }) });
+      if (!rxResponse.ok) showErrorToast('Consultation saved, but the prescription could not be saved.');
+      else successMessage = 'Consultation and prescription saved.';
+    }
+    if (activeQueueEntryId && encounterId) {
       await fetch(`/api/queue/${activeQueueEntryId}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'in_progress', consultationId: result.body.encounter.id }) });
     }
-    showSuccessToast('Consultation started and saved. Continue with prescription, then sign it when complete.');
+    showSuccessToast(successMessage);
     renderPatientAutocomplete('encounter-patient-ac', 'patientId', patientId);
     renderEncounterHistory(patientId);
   }
@@ -2193,6 +2216,26 @@ document.querySelector('#prescription-inv-results')?.addEventListener('click', (
   document.querySelector('#prescription-inv-picker').value = row.dataset.invName;
   document.querySelector('#prescription-inv-results').innerHTML = '';
   document.querySelector('#prescription-inv-results').hidden = true;
+});
+
+document.querySelector('#consult-medication')?.addEventListener('input', async () => {
+  const input = document.querySelector('#consult-medication');
+  const results = document.querySelector('#consult-rx-results');
+  const query = input.value.trim().toLowerCase();
+  if (!query) { results.hidden = true; results.innerHTML = ''; return; }
+  if (_invItems.length === 0) {
+    try { const response = await fetch('/api/inventory', { headers: headers() }); const body = await response.json(); if (body.ok) _invItems = body.items || []; } catch (_) {}
+  }
+  const matches = _invItems.filter((item) => item.status === 'active' && (item.name || '').toLowerCase().includes(query)).slice(0, 8);
+  results.innerHTML = matches.map((item) => `<div class="prescription-inv-item" data-consult-inv-id="${item.id}" data-consult-inv-name="${escapeHtml(item.name)}">${escapeHtml(item.name)} <small>· stock ${item.currentStock}${item.unit ? ' ' + escapeHtml(item.unit) : ''}</small></div>`).join('');
+  results.hidden = matches.length === 0;
+});
+document.querySelector('#consult-rx-results')?.addEventListener('click', (event) => {
+  const row = event.target.closest('[data-consult-inv-id]');
+  if (!row) return;
+  document.querySelector('#consult-medication').value = row.dataset.consultInvName;
+  document.querySelector('#consult-inventory-item-id').value = row.dataset.consultInvId;
+  document.querySelector('#consult-rx-results').hidden = true;
 });
 
 document.querySelector('#invoice-form').addEventListener('submit', async (event) => {

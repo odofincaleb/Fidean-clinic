@@ -1082,6 +1082,11 @@ button { border: 0; cursor: pointer; }
 .doctor-queue-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fafaff}
 .doctor-queue-row strong{min-width:0}
 .doctor-guide-actions{display:flex;flex-wrap:wrap;gap:8px}
+.consult-prescription-box{border:1px solid var(--border);border-radius:12px;padding:14px;margin:4px 0 8px;background:#fafaff}
+.consult-prescription-box legend{font-weight:800;padding:0 6px;color:var(--text-primary)}
+.consult-prescription-box .hint{margin:0 0 10px}
+.consultation-queue-panel{margin-top:18px;padding:16px;border:1px solid rgba(102,87,244,.18);border-radius:12px;background:#fcfcff}
+.consultation-queue-panel h3{margin:0 0 4px}
 @media (max-width:720px){.doctor-queue-row{align-items:flex-start;flex-direction:column}.doctor-queue-row button{width:100%}.doctor-guide-actions button{width:100%}}
 @media (max-width:720px){#queue-form{grid-template-columns:1fr}#queue-form > button{width:100%;align-self:start}.waiting-queue-card{align-items:flex-start;flex-direction:column}.waiting-queue-card .card-actions{width:100%}}
 #appointment-form > button{align-self:start;min-height:46px;height:46px}

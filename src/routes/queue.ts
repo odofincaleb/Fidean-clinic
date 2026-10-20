@@ -10,7 +10,7 @@ export function registerQueueRoutes(app: FastifyInstance, repo: ClinicRepository
   app.post('/api/queue', async (request, reply) => {
     const auth = await requireAuth(request, repo);
     assertCan(auth.member, 'create_appointment');
-    const input = z.object({ tenantId: z.string(), branchId: z.string(), patientId: z.string(), preferredDoctorMemberId: z.string().optional(), priority: z.number().int().min(0).max(100).optional(), arrivedAt: z.string().datetime().optional() }).parse(request.body);
+    const input = z.object({ tenantId: z.string(), branchId: z.string(), patientId: z.string(), serviceId: z.string(), preferredDoctorMemberId: z.string().optional(), priority: z.number().int().min(0).max(100).optional(), arrivedAt: z.string().datetime().optional() }).parse(request.body);
     if (input.tenantId !== auth.tenantId) throw httpError('FORBIDDEN', 403);
     assertBranchAccess(auth.member, input.branchId);
     return reply.code(201).send({ ok: true, queueEntry: await repo.createQueueEntry(input) });

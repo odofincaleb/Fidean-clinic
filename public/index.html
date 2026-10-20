@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Fidean Clinic SaaS</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%233c2dc4'/></svg>" />
-  <link rel="stylesheet" href="/style.css?v=72" />
+  <link rel="stylesheet" href="/style.css?v=73" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -417,6 +417,7 @@
           <label>Branch <select name="branchId" required></select></label>
           <label>Patient <div class="patient-ac" id="appointment-patient-ac"></div></label>
           <label>Doctor <select name="doctorMemberId"><option value="">No doctor</option></select></label>
+          <label>Search services <input id="appointment-service-search" placeholder="Type to filter services..." autocomplete="off" /></label>
           <label>Services (hold Ctrl to select multiple) <select name="serviceName" id="appointment-service-select" multiple required style="min-height:80px"></select><span id="appointment-selected-services" class="selected-services-summary">No services selected</span></label>
           <label>Date & time <input name="startsAt" type="datetime-local" required /></label>
           <button type="submit">Book appointment</button>
@@ -428,6 +429,7 @@
           <form id="queue-form" class="form">
             <label>Branch <select name="branchId" required></select></label>
             <label>Patient <div class="patient-ac" id="queue-patient-ac"></div></label>
+            <label>Service <select name="serviceId" id="queue-service-select" required></select></label>
             <label>Priority <select name="priority"><option value="0">Normal</option><option value="1">Priority</option><option value="2">Urgent</option></select></label>
             <button type="submit">Add to waiting queue</button>
           </form>
@@ -1141,7 +1143,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=queue-claim-fix-v01" type="module"></script>
+  <script src="/app.js?v=service-aware-queue-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

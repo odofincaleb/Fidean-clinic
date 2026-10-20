@@ -343,13 +343,15 @@ export class MemoryClinicRepository implements ClinicRepository {
     if (branch.tenantId !== input.tenantId) throw httpError('FORBIDDEN', 403);
     const patient = requireEntity(this.patients.get(input.patientId), 'PATIENT_NOT_FOUND');
     if (patient.tenantId !== input.tenantId) throw httpError('FORBIDDEN', 403);
+    const service = requireEntity(this.services.get(input.serviceId), 'SERVICE_NOT_FOUND');
+    if (service.tenantId !== input.tenantId) throw httpError('FORBIDDEN', 403);
     if (input.preferredDoctorMemberId) {
       const doctor = requireEntity(this.members.get(input.preferredDoctorMemberId), 'MEMBER_NOT_FOUND');
       if (doctor.tenantId !== input.tenantId || !hasRole(doctor, 'doctor')) throw httpError('INVALID_DOCTOR', 400);
     }
     const branchEntries = [...this.queueEntries.values()].filter((x) => x.branchId === input.branchId);
     const entry: QueueEntry = {
-      id: nanoid(), tenantId: input.tenantId, branchId: input.branchId, patientId: input.patientId,
+      id: nanoid(), tenantId: input.tenantId, branchId: input.branchId, patientId: input.patientId, serviceId: input.serviceId,
       preferredDoctorMemberId: input.preferredDoctorMemberId, queueNumber: branchEntries.reduce((n, x) => Math.max(n, x.queueNumber), 0) + 1,
       priority: input.priority ?? 0, status: 'waiting', arrivedAt: input.arrivedAt ?? now(), createdAt: now(),
     };

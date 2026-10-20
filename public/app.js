@@ -411,6 +411,18 @@ let currentEncounterSpecialistType = '';
 let activeQueueEntryId = '';
 let activeQueueServiceId = '';
 
+function syncChartNotesField() {
+  const field = document.querySelector('#encounter-form [name="chartNotes"]');
+  if (!field) return;
+  const marker = '\n\nChart findings:\n';
+  const manual = String(field.value || '').split(marker)[0].trimEnd();
+  const findings = Object.entries(currentEncounterSpecialistData).map(([targetId, finding]) => {
+    const label = window.SpecialistCharts?.describeTarget?.(currentEncounterSpecialistType, targetId) || `Target ${targetId}`;
+    return `• ${label}: ${finding.value}${finding.note ? ` — ${finding.note}` : ''}`;
+  });
+  field.value = findings.length ? `${manual}${marker}${findings.join('\n')}`.trim() : manual;
+}
+
 function renderCurrentSpecialistChart() {
   const area = document.querySelector('#diagram-render-area');
   if (!area) return;
@@ -432,11 +444,13 @@ function renderCurrentSpecialistChart() {
       (saved) => {
         const tid = saved.toothId || targetId;
         currentEncounterSpecialistData[tid] = saved;
+        syncChartNotesField();
         renderCurrentSpecialistChart();
       },
       (tid) => {
         const key = tid || targetId;
         delete currentEncounterSpecialistData[key];
+        syncChartNotesField();
         renderCurrentSpecialistChart();
       }
     );

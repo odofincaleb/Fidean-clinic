@@ -103,6 +103,8 @@ CREATE TABLE IF NOT EXISTS queue_entries (
   tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   branch_id uuid NOT NULL REFERENCES branches(id) ON DELETE CASCADE,
   patient_id uuid NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+  service_id uuid REFERENCES services(id),
+  service_ids uuid[],
   preferred_doctor_member_id uuid REFERENCES tenant_memberships(id) ON DELETE SET NULL,
   assigned_doctor_member_id uuid REFERENCES tenant_memberships(id) ON DELETE SET NULL,
   queue_number int NOT NULL,

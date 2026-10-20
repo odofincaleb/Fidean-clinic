@@ -11,7 +11,8 @@ async function setup() {
   const doctorB = await repo.addMember({ tenantId: tenant.id, email: 'b@example.com', role: 'doctor', branchIds: [branch.id] });
   const patient = await repo.createPatient({ tenantId: tenant.id, firstName: 'Ada', phone: '+234****0000' });
   const service = await repo.createService({ tenantId: tenant.id, branchId: branch.id, name: 'General consultation', durationMinutes: 30, priceKobo: 100000 });
-  return { repo, tenant, branch, otherBranch, doctorA, doctorB, patient, service };
+  const secondService = await repo.createService({ tenantId: tenant.id, branchId: branch.id, name: 'Scaling', durationMinutes: 30, priceKobo: 150000 });
+  return { repo, tenant, branch, otherBranch, doctorA, doctorB, patient, service, secondService };
 }
 
 describe('walk-in waiting queue', () => {
@@ -54,5 +55,12 @@ describe('walk-in waiting queue', () => {
     expect(response.statusCode).toBe(403);
     expect(otherBranch.id).not.toBe(branch.id);
     await app.close();
+  });
+
+  it('persists multiple requested services while retaining the first as the primary service', async () => {
+    const { repo, tenant, branch, patient, service, secondService } = await setup();
+    const entry = await repo.createQueueEntry({ tenantId: tenant.id, branchId: branch.id, patientId: patient.id, serviceId: service.id, serviceIds: [service.id, secondService.id] });
+    expect(entry.serviceId).toBe(service.id);
+    expect(entry.serviceIds).toEqual([service.id, secondService.id]);
   });
 });

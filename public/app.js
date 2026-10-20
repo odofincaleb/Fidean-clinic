@@ -329,13 +329,14 @@ function renderServiceAutocomplete(containerId, selectedServiceId = '') {
   }, 200));
 }
 
-function renderMultiServiceAutocomplete() {
-  const container = document.querySelector('#appointment-service-ac');
+function renderMultiServiceAutocomplete(containerId = 'appointment-service-ac', selectId = 'appointment-service-select', summaryId = 'appointment-selected-services') {
+  const container = document.querySelector(`#${containerId}`);
   if (!container || !snapshot || container._serviceBound) return;
   const input = container.querySelector('.ac-input');
-  const select = container.querySelector('#appointment-service-select');
+  const select = container.querySelector(`#${selectId}`);
   const dropdown = container.querySelector('.ac-dropdown');
-  const summary = container.querySelector('#appointment-selected-services');
+  const summary = container.querySelector(`#${summaryId}`);
+  if (!input || !select || !dropdown || !summary) return;
   container._serviceBound = true;
   const redraw = () => {
     const selected = [...select.options].filter((option) => option.selected);
@@ -869,7 +870,8 @@ function renderWaitingQueue() {
     const patient = patients.get(entry.patientId);
     const doctor = entry.assignedDoctorMemberId ? members.get(entry.assignedDoctorMemberId) : null;
     const patientName = patient ? patientLabel(patient) : 'Patient record unavailable';
-    const service = entry.serviceId ? (snapshot.services || []).find((item) => item.id === entry.serviceId) : null;
+    const serviceIds = entry.serviceIds?.length ? entry.serviceIds : (entry.serviceId ? [entry.serviceId] : []);
+    const services = serviceIds.map((id) => (snapshot.services || []).find((item) => item.id === id)).filter(Boolean);
     const status = String(entry.status || 'waiting').replace('_', ' ');
     const recordButton = patient ? `<button type="button" class="secondary-action" data-queue-patient="${patient.id}">Open record</button>` : '';
     const actions = entry.status === 'waiting' && canClaim
@@ -878,7 +880,7 @@ function renderWaitingQueue() {
         ? `<button type="button" data-queue-status="${entry.id}" data-queue-next-status="in_progress">Start consultation</button>`
         : (entry.status === 'in_progress' && entry.assignedDoctorMemberId === currentMemberId
           ? `<button type="button" data-queue-status="${entry.id}" data-queue-next-status="completed">Complete consultation</button>` : ''));
-    return `<article class="card-rich waiting-queue-card"><div class="queue-main"><strong>#${index + 1} · ${escapeHtml(patientName)}</strong><p>Arrived ${entry.createdAt ? new Date(entry.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''} · ${service ? `<strong>${escapeHtml(service.name)}</strong> · ` : ''}<span class="queue-status">${escapeHtml(status)}</span>${doctor ? ` · ${escapeHtml(docLabel(doctor))}` : ' · Unassigned doctor'}</p></div><div class="card-actions">${recordButton}${actions}</div></article>`;
+    return `<article class="card-rich waiting-queue-card"><div class="queue-main"><strong>#${index + 1} · ${escapeHtml(patientName)}</strong><p>Arrived ${entry.createdAt ? new Date(entry.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''} · ${services.length ? `<strong>${escapeHtml(services.map((service) => service.name).join(' + '))}</strong> · ` : ''}<span class="queue-status">${escapeHtml(status)}</span>${doctor ? ` · ${escapeHtml(docLabel(doctor))}` : ' · Unassigned doctor'}</p></div><div class="card-actions">${recordButton}${actions}</div></article>`;
   }).join('');
   host.querySelectorAll('[data-queue-patient]').forEach((button) => button.addEventListener('click', () => renderPatientDetail(button.dataset.queuePatient)));
   host.querySelectorAll('[data-queue-claim]').forEach((button) => button.addEventListener('click', async () => {
@@ -1069,8 +1071,10 @@ function render() {
     const serviceOptions = snapshot.services.map((item) => option(item.id, `${item.name} (${item.durationMinutes}min · ₦${item.priceKobo.toLocaleString()})`)).join('');
     const appointmentServiceSelect = document.querySelector('#appointment-service-select');
     if (!document.querySelector('#appointment-service-ac')?._serviceBound) appointmentServiceSelect.innerHTML = serviceOptions;
+    const queueServiceSelect = document.querySelector('#queue-service-select');
+    if (!document.querySelector('#queue-service-ac')?._serviceBound) queueServiceSelect.innerHTML = serviceOptions;
     renderMultiServiceAutocomplete();
-    renderServiceAutocomplete('queue-service-ac');
+    renderMultiServiceAutocomplete('queue-service-ac', 'queue-service-select', 'queue-service-selected');
     document.querySelector('#availability-form [name=branchId]').innerHTML = branchOptions;
     document.querySelector('#availability-form [name=doctorMemberId]').innerHTML = doctorOptions;
     document.querySelector('#calendar-filter [name=branchId]').innerHTML = `<option value="">All branches</option>${branchOptions}`;
@@ -2037,20 +2041,27 @@ document.querySelector('#queue-form').addEventListener('submit', async (event) =
     patientInput?.focus();
     return;
   }
-  if (!String(data.serviceId || '').trim()) {
+  const serviceIds = [...document.querySelector('#queue-service-select').selectedOptions].map((option) => option.value).filter(Boolean);
+  if (!serviceIds.length) {
     if (error) { error.textContent = 'Please select the service the walk-in patient wants.'; error.classList.add('form-error-visible'); }
     return;
   }
   const response = await fetch('/api/queue', {
     method: 'POST',
     headers: headers(),
-    body: JSON.stringify({ tenantId, branchId: data.branchId, patientId: data.patientId, serviceId: data.serviceId, priority: Number(data.priority || 0) }),
+    body: JSON.stringify({ tenantId, branchId: data.branchId, patientId: data.patientId, serviceId: serviceIds[0], serviceIds, priority: Number(data.priority || 0) }),
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) { if (error) error.textContent = body.error || 'Unable to add patient to the waiting queue.'; return; }
   if (error) { error.textContent = ''; error.classList.remove('form-error-visible'); }
   showSuccessToast('Patient added to the waiting queue.');
   renderPatientAutocomplete('queue-patient-ac', 'patientId', '');
+  const queueServiceSelect = document.querySelector('#queue-service-select');
+  if (queueServiceSelect) [...queueServiceSelect.options].forEach((option) => { option.selected = false; });
+  const queueServiceInput = document.querySelector('#queue-service-search');
+  if (queueServiceInput) queueServiceInput.value = '';
+  const queueServiceSummary = document.querySelector('#queue-service-selected');
+  if (queueServiceSummary) queueServiceSummary.textContent = 'No services selected';
   await loadWaitingQueue();
 });
 
@@ -2538,7 +2549,7 @@ document.addEventListener('click', async (event) => {
     if (encounterBranch && body.queueEntry?.branchId) encounterBranch.value = body.queueEntry.branchId;
     document.querySelector('.sidebar-item[data-tab="encounters"]')?.click();
     activeQueueEntryId = body.queueEntry?.id || doctorQueueClaim.dataset.doctorQueueClaim || '';
-    activeQueueServiceId = body.queueEntry?.serviceId || '';
+    activeQueueServiceId = body.queueEntry?.serviceId || body.queueEntry?.serviceIds?.[0] || '';
     if (body.queueEntry?.patientId) {
       renderPatientAutocomplete('encounter-patient-ac', 'patientId', body.queueEntry.patientId);
       renderEncounterHistory(body.queueEntry.patientId);

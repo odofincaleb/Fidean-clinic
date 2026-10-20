@@ -437,9 +437,9 @@
             <label>Service
               <div id="queue-service-ac" class="autocomplete-wrap">
                 <input id="queue-service-search" class="ac-input" placeholder="Search and select a service..." autocomplete="off" aria-autocomplete="list" />
-                <span class="ac-selection-state" aria-live="polite">Search and select a service</span>
-                <input type="hidden" class="ac-hidden" name="serviceId" value="" />
+                <div id="queue-service-selected" class="selected-services-summary">No services selected</div>
                 <div class="ac-dropdown" hidden></div>
+                <select name="serviceIds" id="queue-service-select" multiple required hidden></select>
               </div>
             </label>
             <label>Priority <select name="priority"><option value="0">Normal</option><option value="1">Priority</option><option value="2">Urgent</option></select></label>
@@ -1155,7 +1155,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=service-chip-size-v01" type="module"></script>
+  <script src="/app.js?v=walkin-multi-service-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

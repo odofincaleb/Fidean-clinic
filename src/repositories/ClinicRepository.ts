@@ -36,7 +36,8 @@ export interface QueueEntryInput {
   tenantId: string;
   branchId: string;
   patientId: string;
-  serviceId: string;
+  serviceId?: string;
+  serviceIds?: string[];
   preferredDoctorMemberId?: string;
   priority?: number;
   arrivedAt?: string;

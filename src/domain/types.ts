@@ -134,6 +134,7 @@ export interface QueueEntry {
   branchId: string;
   patientId: string;
   serviceId?: string;
+  serviceIds?: string[];
   preferredDoctorMemberId?: string;
   assignedDoctorMemberId?: string;
   queueNumber: number;

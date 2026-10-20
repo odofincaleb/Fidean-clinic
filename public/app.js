@@ -280,6 +280,29 @@ function refreshEncounterContext() {
   if (prx) prx.textContent = String(priorRx.length);
   panel.hidden = !patientId;
 }
+
+// Consultation history belongs to the selected patient, not to the empty
+// consultation form. Keep it hidden until a patient is selected.
+function renderEncounterHistory(patientId) {
+  const list = document.querySelector('#encounter-list');
+  const heading = document.querySelector('#encounter-history-heading');
+  if (!list) return;
+  if (!patientId) {
+    list.innerHTML = '';
+    list.hidden = true;
+    if (heading) heading.hidden = true;
+    return;
+  }
+  const patientEncounters = (snapshot.encounters || []).filter((item) => item.patientId === patientId);
+  list.hidden = false;
+  if (heading) heading.hidden = false;
+  list.innerHTML = patientEncounters.length ? patientEncounters.map((item) => {
+    const hasSpecialist = item.specialistData && item.specialistData.type && item.specialistData.findings && Object.keys(item.specialistData.findings).length;
+    const doctor = (snapshot.members || []).find(m => m.id === item.doctorMemberId);
+    const doctorName = doctor ? (doctor.displayName || doctor.email || '') : '';
+    return `<article class="card-rich card-clickable" data-encounter-id="${item.id}"><h3>${item.reason || 'Consultation'}</h3><p class="card-meta"><span class="badge ${item.status === 'signed' ? 'badge-active' : ''}">${item.status === 'signed' ? 'signed' : 'unsigned'}</span>${doctorName ? ' · <span class="badge badge-active">' + esc(doctorName) + '</span>' : ''} · ${item.diagnosis || "No diagnosis"}${item.bloodPressure ? ' · BP ' + item.bloodPressure : ''}${item.temperatureC ? ' · ' + item.temperatureC + '°C' : ''}${hasSpecialist ? ' · <span class="specialist-badge">Chart</span>' : ''}${hasSpecialist ? ' <span class="dash-finding-note">' + Object.values(item.specialistData.findings).map(function(f){return f.note||''}).filter(Boolean).join('; ') + '</span>' : ''}</p>${item.status !== 'signed' && can('write_encounter') ? '<button data-sign="' + item.id + '">Sign as complete</button>' : item.status === 'signed' ? '<small class="locked-note">🔒 Signed — read-only</small>' : ''}</article>`;
+  }).join('') : '<p class="detail-empty">No previous consultations for this patient.</p>';
+}
 let currentEncounterEditId = '';
 
 // ── Pharmacy queue: list issued/partially-dispensed prescriptions, filterable by
@@ -748,12 +771,7 @@ function render() {
     const branchName = branch ? branch.name : '';
     return `<article class="card-rich card-clickable" data-schedule-id="${item.id}"><h3>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][item.weekday] || item.weekday} ${item.startsAt}–${item.endsAt}</h3><p>${item.slotMinutes} min slots · ${docName}</p><small>${branchName}</small></article>`;
   }).join('');
-  document.querySelector('#encounter-list').innerHTML = (snapshot.encounters || []).map((item) => {
-    const hasSpecialist = item.specialistData && item.specialistData.type && item.specialistData.findings && Object.keys(item.specialistData.findings).length;
-    const doctor = (snapshot.members || []).find(m => m.id === item.doctorMemberId);
-    const doctorName = doctor ? (doctor.displayName || doctor.email || '') : '';
-    return `<article class="card-rich card-clickable" data-encounter-id="${item.id}"><h3>${item.reason || 'Consultation'}</h3><p class="card-meta"><span class="badge ${item.status === 'signed' ? 'badge-active' : ''}">${item.status === 'signed' ? 'signed' : 'unsigned'}</span>${doctorName ? ' · <span class="badge badge-active">' + esc(doctorName) + '</span>' : ''} · ${item.diagnosis || "No diagnosis"}${item.bloodPressure ? ' · BP ' + item.bloodPressure : ''}${item.temperatureC ? ' · ' + item.temperatureC + '°C' : ''}${hasSpecialist ? ' · <span class="specialist-badge">Chart</span>' : ''}${hasSpecialist ? ' <span class="dash-finding-note">' + Object.values(item.specialistData.findings).map(function(f){return f.note||''}).filter(Boolean).join('; ') + '</span>' : ''}</p>${item.status !== 'signed' && canWriteEncounter ? '<button data-sign="' + item.id + '">Sign as complete</button>' : item.status === 'signed' ? '<small class="locked-note">🔒 Signed — read-only</small>' : ''}</article>`;
-  }).join('');
+  renderEncounterHistory(document.querySelector('#encounter-patient-ac .ac-hidden')?.value || '');
   document.querySelector('#prescription-list').innerHTML = (snapshot.prescriptions || []).map((item) => {
     const patient = snapshot.patients.find(p => p.id === item.patientId);
     const dateStr = item.issuedAt ? new Date(item.issuedAt).toLocaleDateString() : (item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '');
@@ -901,7 +919,7 @@ function render() {
     //    consultations & prescriptions. Refreshes when the doctor picks a patient or
     //    an appointment for this consultation.
     const encAc = document.querySelector('#encounter-patient-ac');
-    encAc._ctxBound = encAc._ctxBound || (encAc.addEventListener('patient-selected', () => refreshEncounterContext(), { once: false }));
+    encAc._ctxBound = encAc._ctxBound || (encAc.addEventListener('patient-selected', (event) => { refreshEncounterContext(); renderEncounterHistory(event.detail?.patientId || ''); }, { once: false }));
     const encApptSel = document.querySelector('#encounter-appointment-select');
     encApptSel._ctxBound = encApptSel._ctxBound || (encApptSel.addEventListener('change', () => refreshEncounterContext(), { once: false }));
     refreshEncounterContext();

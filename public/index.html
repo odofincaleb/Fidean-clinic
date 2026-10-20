@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Fidean Clinic SaaS</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%233c2dc4'/></svg>" />
-  <link rel="stylesheet" href="/style.css?v=61" />
+  <link rel="stylesheet" href="/style.css?v=62" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -195,7 +195,6 @@
       <div class="workspace-grid">
         <nav class="sidebar" role="tablist" aria-label="Clinic modules">
           <div class="sidebar-section">Menu</div>
-          <button class="sidebar-item" data-tab="profile"><span class="icon">🪪</span>Profile</button>
           <button class="sidebar-item active" data-tab="overview"><span class="icon">📊</span>Overview</button>
           <button class="sidebar-item" data-tab="calendar"><span class="icon">📅</span>Calendar</button>
           <button class="sidebar-item" data-tab="appointments"><span class="icon">🩺</span>Appointments</button>
@@ -224,6 +223,7 @@
           <div class="sidebar-section">System</div>
           <button class="sidebar-item" data-tab="offline-sync"><span class="icon">🔄</span>Offline Sync</button>
           <button class="sidebar-item" data-tab="system-status"><span class="icon">📡</span>System Status</button>
+          <button class="sidebar-item" data-tab="profile"><span class="icon">🪪</span>Profile</button>
         </nav>
                 <div class="workspace-content">
           <section class="panel tab-panel active" id="overview">
@@ -592,7 +592,8 @@
           </form>
         </div>
         <div id="referral-list" class="cards"></div>
-        <div id="encounter-list" class="cards"></div>
+        <div id="encounter-history-heading" class="consult-history-heading" hidden>Patient consultation history</div>
+        <div id="encounter-list" class="cards" hidden></div>
         <div class="notif-actions" style="margin-top:14px">
           <button type="button" class="btn-outline" id="open-private-note-btn">📝 Send private note to a doctor</button>
         </div>
@@ -1099,7 +1100,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=pharm-v01" type="module"></script>
+  <script src="/app.js?v=consult-history-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

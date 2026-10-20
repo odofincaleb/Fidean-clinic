@@ -1044,6 +1044,7 @@ button { border: 0; cursor: pointer; }
 
 /* Consultation context panel */
 .consult-context{background:#f8f5ff;border:1px solid #e9e2f7;border-radius:12px;padding:12px 14px;margin:6px 0 10px;font-size:.9rem;line-height:1.7}
+.consult-history-heading{margin:16px 0 8px;color:var(--purple-strong);font-size:.85rem;font-weight:800;text-transform:uppercase;letter-spacing:.4px}
 .consult-context h4{margin:0 0 6px;color:var(--purple-strong);font-size:.85rem;text-transform:uppercase;letter-spacing:.4px}
 .consult-context div{margin:2px 0}
 

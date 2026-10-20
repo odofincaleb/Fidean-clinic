@@ -1874,6 +1874,7 @@ document.querySelector('#appointment-form').addEventListener('submit', async (ev
     payload,
     errorEl: err,
   });
+  if (result.ok) showSuccessToast('Appointment booked successfully.');
   if (result.queued && err) err.textContent = '';
 });
 

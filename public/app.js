@@ -2488,8 +2488,13 @@ document.addEventListener('click', async (event) => {
     const body = await response.json().catch(() => ({}));
     if (!response.ok) showErrorToast(body.error || 'Unable to complete consultation.');
     else {
-      if (activeQueueEntryId) await fetch(`/api/queue/${activeQueueEntryId}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'completed' }) });
-      showSuccessToast('Consultation marked complete.');
+      let queueSynced = Boolean(body.queueEntry);
+      if (!queueSynced && activeQueueEntryId) {
+        const queueResponse = await fetch(`/api/queue/${activeQueueEntryId}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'completed', consultationId: signId }) });
+        queueSynced = queueResponse.ok;
+      }
+      if (queueSynced) showSuccessToast('Consultation marked complete.');
+      else showErrorToast('Consultation marked complete, but the waiting-queue entry could not be completed.');
       activeQueueEntryId = '';
       await refresh();
     }

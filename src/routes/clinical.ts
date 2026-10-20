@@ -144,8 +144,17 @@ export function registerClinicalRoutes(app: FastifyInstance, repo: ClinicReposit
     if (encounter.tenantId !== auth.tenantId) throw httpError('FORBIDDEN', 403);
     assertBranchAccess(auth.member, encounter.branchId);
     const signed = await repo.signEncounter(params.encounterId, auth.member.id);
+    let completedQueueEntry;
+    const queueEntries = await repo.listQueueEntries(auth.tenantId, { branchId: signed.branchId });
+    const exact = queueEntries.find((entry) => entry.consultationId === signed.id && ['called', 'in_progress'].includes(entry.status));
+    const fallback = !exact ? queueEntries.filter((entry) => entry.patientId === signed.patientId && entry.assignedDoctorMemberId === auth.member.id && ['called', 'in_progress'].includes(entry.status)) : [];
+    const queueEntry = exact || (fallback.length === 1 ? fallback[0] : undefined);
+    if (queueEntry) {
+      if (queueEntry.status === 'called') await repo.transitionQueueEntry(queueEntry.id, 'in_progress', signed.id);
+      completedQueueEntry = await repo.transitionQueueEntry(queueEntry.id, 'completed', signed.id);
+    }
     await audit(repo, { tenantId: auth.tenantId, ...staffAudit(auth.member.id), action: 'encounter_sign', objectType: 'encounter', objectId: signed.id });
-    return { ok: true, encounter: signed };
+    return { ok: true, encounter: signed, queueEntry: completedQueueEntry };
   });
 
   app.delete('/api/encounters/:encounterId', async (request) => {

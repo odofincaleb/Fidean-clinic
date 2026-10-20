@@ -798,9 +798,10 @@ function renderDoctorQueuePreview() {
 }
 
 async function loadWaitingQueue() {
-  const branchId = document.querySelector('#queue-form [name="branchId"]')?.value || document.querySelector('#appointment-form [name="branchId"]')?.value || '';
-  if (!branchId || !token) return;
-  const response = await fetch(`/api/queue?branchId=${encodeURIComponent(branchId)}`, { headers: headers() });
+  const branchId = document.querySelector('#encounter-form [name="branchId"]')?.value || document.querySelector('#queue-form [name="branchId"]')?.value || document.querySelector('#appointment-form [name="branchId"]')?.value || '';
+  if (!token) return;
+  const endpoint = branchId ? `/api/queue?branchId=${encodeURIComponent(branchId)}` : '/api/queue';
+  const response = await fetch(endpoint, { headers: headers() });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) { waitingQueue = []; const error = document.querySelector('#queue-error'); if (error) error.textContent = body.error || 'Unable to load waiting queue.'; renderWaitingQueue(); return; }
   const error = document.querySelector('#queue-error'); if (error) error.textContent = '';
@@ -1785,6 +1786,7 @@ document.querySelectorAll('.sidebar-item').forEach((tab) => {
     if (tab.dataset.tab === 'reports') { loadReport(); }
     if (tab.dataset.tab === 'ledger') { loadLedger(); }
     if (tab.dataset.tab === 'messaging') { markAllStaffMessagesRead(); }
+    if (tab.dataset.tab === 'encounters') { loadWaitingQueue(); renderDoctorQueuePreview(); }
   });
 });
 
@@ -2137,7 +2139,7 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
       doctorMemberId,
       reason: data.reason,
       diagnosis: data.diagnosis,
-      clinicalNotes: data.clinicalNotes,
+      clinicalNotes: [data.clinicalNotes, data.chartNotes ? `Chart notes: ${data.chartNotes}` : ''].filter(Boolean).join('\n\n'),
       vitals: { bloodPressure: data.bloodPressure || undefined, temperatureC: data.temperatureC ? Number(data.temperatureC) : undefined },
       specialistData: specialistPayload,
     },

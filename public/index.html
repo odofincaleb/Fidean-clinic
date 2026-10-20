@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Fidean Clinic SaaS</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%233c2dc4'/></svg>" />
-  <link rel="stylesheet" href="/style.css?v=69" />
+  <link rel="stylesheet" href="/style.css?v=70" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -610,6 +610,7 @@
           </div>
           <div id="diagram-render-area"></div>
         </div>
+        <label class="chart-notes-field">Chart notes / annotation summary <textarea name="chartNotes" form="encounter-form" rows="3" placeholder="Add a short explanation of the chart findings or annotation..."></textarea></label>
         <div class="referral-area" id="encounter-referral-area" hidden>
           <h4>Referral / Case Consultation</h4>
           <form id="referral-form" class="form referral-form">
@@ -1140,7 +1141,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=consultation-workspace-v02" type="module"></script>
+  <script src="/app.js?v=consultation-workspace-v03" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

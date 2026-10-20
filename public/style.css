@@ -1055,14 +1055,23 @@ button { border: 0; cursor: pointer; }
 .doctor-on-call-legend span{display:inline-flex;align-items:center;gap:5px}
 .doctor-on-call-swatch{width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.12);display:inline-block}
 .doctor-on-call-swatch.free{background:#e5e7eb}.doctor-on-call-swatch.booked{background:#bbf7d0}.doctor-on-call-swatch.off{background:#f3f4f6}
-.doctor-on-call-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;margin-top:8px}
+.doctor-on-call-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;margin-top:8px;min-width:0}
 .doctor-on-call-name{font-weight:700;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.doctor-on-call-hours{display:grid;grid-template-columns:repeat(24,minmax(28px,1fr));gap:3px;min-width:0}
+.doctor-on-call-hours{display:flex;gap:3px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding-bottom:3px}
 .doctor-on-call-hour{min-height:42px;padding:4px 2px;border-radius:5px;border:1px solid #e5e7eb;background:#f3f4f6;color:#9ca3af;text-align:center;font-size:.62rem;line-height:1.15}
+.doctor-on-call-hour{flex:0 0 28px}
 .doctor-on-call-hour.free{background:#e5e7eb;border-color:#d1d5db;color:#374151;cursor:pointer}
 .doctor-on-call-hour.booked{background:#bbf7d0;border-color:#86efac;color:#166534}
 .doctor-on-call-hour strong{display:block;font-size:.66rem}
-@media (max-width:720px){.doctor-on-call{overflow-x:auto}.doctor-on-call-row{grid-template-columns:110px 672px}.doctor-on-call-hours{grid-template-columns:repeat(24,26px)}}
+#appointment-form > button{align-self:start;min-height:46px;height:46px}
+@media (max-width:720px){
+  #appointment-form{grid-template-columns:1fr}
+  #appointment-form > button{width:100%;align-self:start}
+  .doctor-on-call{max-width:100%;overflow:hidden;padding:12px 10px}
+  .doctor-on-call-row{grid-template-columns:100px minmax(0,1fr);gap:8px}
+  .doctor-on-call-hours{min-width:0}
+  .doctor-on-call-hour{flex-basis:28px}
+}
 .consult-context h4{margin:0 0 6px;color:var(--purple-strong);font-size:.85rem;text-transform:uppercase;letter-spacing:.4px}
 .consult-context div{margin:2px 0}
 

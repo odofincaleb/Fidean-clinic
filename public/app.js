@@ -782,16 +782,17 @@ function renderDoctorQueuePreview() {
   const guide = document.querySelector('#doctor-consulting-guide');
   const hosts = [...document.querySelectorAll('#doctor-queue-preview, #doctor-consultation-queue-preview')];
   if (!hosts.length) return;
-  const isDoctor = currentRoles.some((role) => ['doctor', 'radiologist', 'therapist', 'lab_technician'].includes(role));
-  if (guide) guide.hidden = !isDoctor;
-  document.querySelector('#consultation-queue-panel')?.toggleAttribute('hidden', !isDoctor);
-  if (!isDoctor) return;
+  const canSeeQueue = currentRoles.some((role) => ['doctor', 'radiologist', 'therapist', 'lab_technician'].includes(role)) || can('write_encounter');
+  if (guide) guide.hidden = !canSeeQueue;
+  document.querySelector('#consultation-queue-panel')?.toggleAttribute('hidden', !canSeeQueue);
+  if (!canSeeQueue) return;
   const patients = new Map((snapshot?.patients || []).map((patient) => [patient.id, patient]));
   const active = waitingQueue.filter((entry) => ['waiting', 'called', 'in_progress'].includes(entry.status));
+  const canClaim = currentRoles.includes('doctor');
   const markup = !active.length ? '<p class="dash-empty">No patients are waiting right now.</p>' : active.slice(0, 8).map((entry, index) => {
     const patient = patients.get(entry.patientId);
     const name = patient ? patientLabel(patient) : 'Patient record unavailable';
-    const claim = entry.status === 'waiting' ? `<button type="button" class="secondary-action" data-doctor-queue-claim="${entry.id}">Claim & consult</button>` : `<span class="queue-status">${escapeHtml(String(entry.status).replace('_', ' '))}</span>`;
+    const claim = entry.status === 'waiting' && canClaim ? `<button type="button" class="secondary-action" data-doctor-queue-claim="${entry.id}">Claim & consult</button>` : `<span class="queue-status">${escapeHtml(entry.status === 'waiting' ? 'waiting for doctor' : String(entry.status).replace('_', ' '))}</span>`;
     return `<div class="doctor-queue-row"><strong>#${index + 1} · ${escapeHtml(name)}</strong><span>${claim}</span></div>`;
   }).join('');
   hosts.forEach((host) => { host.innerHTML = markup; });

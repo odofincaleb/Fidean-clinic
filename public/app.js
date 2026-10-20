@@ -288,6 +288,7 @@ function renderServiceAutocomplete(containerId, selectedServiceId = '') {
   container._serviceBound = true;
   const setState = (message, invalid = false) => {
     state.textContent = message;
+    state.classList.toggle('service-chip', message.startsWith('Selected:'));
     state.classList.toggle('is-invalid', invalid);
     input.classList.toggle('is-invalid', invalid);
   };
@@ -314,7 +315,7 @@ function renderServiceAutocomplete(containerId, selectedServiceId = '') {
     if (!item) return;
     const service = snapshot.services.find((entry) => entry.id === item.dataset.serviceId);
     if (!service) return;
-    input.value = service.name;
+    input.value = '';
     hidden.value = service.id;
     setState(`Selected: ${service.name}`);
     dropdown.hidden = true;

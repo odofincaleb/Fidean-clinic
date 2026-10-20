@@ -709,6 +709,14 @@ function renderDoctorOnCall() {
   }));
 }
 
+function updateAppointmentServiceSummary() {
+  const select = document.querySelector('#appointment-service-select');
+  const summary = document.querySelector('#appointment-selected-services');
+  if (!select || !summary) return;
+  const names = Array.from(select.selectedOptions).map((option) => option.textContent.trim()).filter(Boolean);
+  summary.textContent = names.length ? `✓ Selected: ${names.join(' · ')}` : 'No services selected';
+}
+
 function render() {
   if (!snapshot) return;
   document.querySelector('#app-loading')?.remove();
@@ -845,6 +853,9 @@ function render() {
     document.querySelector('#appointment-form [name=doctorMemberId]').innerHTML = `<option value="">No doctor</option>${doctorOptions}`;
     const serviceOptions = snapshot.services.map((item) => option(item.id, `${item.name} (${item.durationMinutes}min · ₦${item.priceKobo.toLocaleString()})`)).join('');
     document.querySelector('#appointment-service-select').innerHTML = serviceOptions;
+    const serviceSelect = document.querySelector('#appointment-service-select');
+    if (serviceSelect) serviceSelect._summaryBound = serviceSelect._summaryBound || serviceSelect.addEventListener('change', updateAppointmentServiceSummary);
+    updateAppointmentServiceSummary();
     document.querySelector('#availability-form [name=branchId]').innerHTML = branchOptions;
     document.querySelector('#availability-form [name=doctorMemberId]').innerHTML = doctorOptions;
     document.querySelector('#calendar-filter [name=branchId]').innerHTML = `<option value="">All branches</option>${branchOptions}`;

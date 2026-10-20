@@ -342,6 +342,9 @@ button { border: 0; cursor: pointer; }
 }
 .form select option,
 .detail-field select option { background: #fff; color: var(--text-primary); }
+#appointment-service-select option:checked{background:#6657f4 linear-gradient(0deg,#6657f4,#6657f4);color:#fff;font-weight:700}
+#appointment-service-select option:checked::before{content:'✓ '}
+.selected-services-summary{display:block;margin-top:6px;color:var(--purple-strong);font-size:.78rem;font-weight:700;line-height:1.45}
 .auth-error {
   margin: 0 0 12px;
   padding: 12px 14px;

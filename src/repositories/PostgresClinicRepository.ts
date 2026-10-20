@@ -692,7 +692,7 @@ export class PostgresClinicRepository implements ClinicRepository {
   }
 
   async listServices(tenantId: string): Promise<Service[]> {
-    const result = await this.pool.query('SELECT * FROM services WHERE tenant_id = $1 ORDER BY name', [tenantId]);
+    const result = await this.pool.query('SELECT * FROM services WHERE tenant_id = $1 AND active = true ORDER BY name', [tenantId]);
     return result.rows.map(mapService);
   }
 
@@ -732,6 +732,11 @@ export class PostgresClinicRepository implements ClinicRepository {
       ],
     );
     return mapService(result.rows[0]);
+  }
+
+  async deleteService(serviceId: string): Promise<void> {
+    const result = await this.pool.query('UPDATE services SET active = false WHERE id = $1 RETURNING id', [serviceId]);
+    if (!result.rows[0]) throw notFound('SERVICE_NOT_FOUND');
   }
 
   async listHmoInsurances(tenantId: string, patientId?: string): Promise<HmoInsurance[]> {

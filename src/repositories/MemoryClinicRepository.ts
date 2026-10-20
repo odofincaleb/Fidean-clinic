@@ -247,7 +247,7 @@ export class MemoryClinicRepository implements ClinicRepository {
   }
 
   async listServices(tenantId: string): Promise<Service[]> {
-    return [...this.services.values()].filter((item) => item.tenantId === tenantId);
+    return [...this.services.values()].filter((item) => item.tenantId === tenantId && item.active);
   }
 
   async getService(serviceId: string): Promise<Service | undefined> {
@@ -278,6 +278,11 @@ export class MemoryClinicRepository implements ClinicRepository {
     const next = { ...service, ...patch };
     this.services.set(serviceId, next);
     return next;
+  }
+
+  async deleteService(serviceId: string): Promise<void> {
+    const service = requireEntity(this.services.get(serviceId), 'SERVICE_NOT_FOUND');
+    this.services.set(serviceId, { ...service, active: false });
   }
 
   async listAppointments(tenantId: string, filters?: AppointmentListFilters): Promise<Appointment[]> {

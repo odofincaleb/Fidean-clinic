@@ -415,7 +415,7 @@
           </div>
           <form id="queue-form" class="form">
             <label>Branch <select name="branchId" required></select></label>
-            <label>Patient <select name="patientId" required></select></label>
+            <label>Patient <div class="patient-ac" id="queue-patient-ac"></div></label>
             <label>Priority <select name="priority"><option value="0">Normal</option><option value="1">Priority</option><option value="2">Urgent</option></select></label>
             <button type="submit">Add to waiting queue</button>
           </form>
@@ -1114,7 +1114,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=appointment-toast-v01" type="module"></script>
+  <script src="/app.js?v=queue-autosuggest-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

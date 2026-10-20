@@ -920,7 +920,7 @@ function render() {
     const encounterOptions = `<option value="">No consultation</option>` + snapshot.encounters.map((item) => option(item.id, item.reason || item.id)).join('');
     document.querySelector('#appointment-form [name=branchId]').innerHTML = branchOptions;
     document.querySelector('#queue-form [name=branchId]').innerHTML = branchOptions;
-    document.querySelector('#queue-form [name=patientId]').innerHTML = '<option value="">Select patient</option>' + snapshot.patients.map((patient) => option(patient.id, `${patientLabel(patient)} · ${patient.patientCode || ''}`)).join('');
+    renderPatientAutocomplete('queue-patient-ac', 'patientId', '');
     const appointmentBranchSelect = document.querySelector('#appointment-form [name=branchId]');
     if (appointmentBranchSelect) appointmentBranchSelect._onCallBound = appointmentBranchSelect._onCallBound || appointmentBranchSelect.addEventListener('change', renderDoctorOnCall);
     renderDoctorOnCall();
@@ -1880,8 +1880,15 @@ document.querySelector('#appointment-form').addEventListener('submit', async (ev
 
 document.querySelector('#queue-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const data = Object.fromEntries(new FormData(event.target));
+  const data = formDataWithAc(event.target);
   const error = document.querySelector('#queue-error');
+  const patientInput = event.target.querySelector('#queue-patient-ac .ac-input');
+  if (!String(data.patientId || '').trim()) {
+    if (error) { error.textContent = 'Please select a patient from the search suggestions before adding them to the queue.'; error.classList.add('form-error-visible'); }
+    patientInput?.classList.add('is-invalid');
+    patientInput?.focus();
+    return;
+  }
   const response = await fetch('/api/queue', {
     method: 'POST',
     headers: headers(),
@@ -1889,9 +1896,9 @@ document.querySelector('#queue-form').addEventListener('submit', async (event) =
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) { if (error) error.textContent = body.error || 'Unable to add patient to the waiting queue.'; return; }
-  if (error) error.textContent = '';
+  if (error) { error.textContent = ''; error.classList.remove('form-error-visible'); }
   showSuccessToast('Patient added to the waiting queue.');
-  event.target.querySelector('[name="patientId"]').value = '';
+  renderPatientAutocomplete('queue-patient-ac', 'patientId', '');
   await loadWaitingQueue();
 });
 

@@ -405,6 +405,7 @@ function syncPatientAutocompletes() {
 /* ── Specialist chart state ── */
 let currentEncounterSpecialistData = {};
 let currentEncounterSpecialistType = '';
+let activeQueueEntryId = '';
 
 function renderCurrentSpecialistChart() {
   const area = document.querySelector('#diagram-render-area');
@@ -745,6 +746,7 @@ function renderWaitingQueue() {
   const canClaim = currentRoles.includes('doctor');
   if (!waitingQueue.length) {
     host.innerHTML = '<p class="hint">No patients are currently in this branch queue.</p>';
+    renderDoctorQueuePreview();
     return;
   }
   host.innerHTML = waitingQueue.map((entry, index) => {
@@ -774,6 +776,24 @@ function renderWaitingQueue() {
     if (!response.ok) { showSuccessToast(`Queue update failed: ${body.error || 'Unknown error'}`); return; }
     await loadWaitingQueue();
   }));
+}
+
+function renderDoctorQueuePreview() {
+  const guide = document.querySelector('#doctor-consulting-guide');
+  const host = document.querySelector('#doctor-queue-preview');
+  if (!guide || !host) return;
+  const isDoctor = currentRoles.some((role) => ['doctor', 'radiologist', 'therapist', 'lab_technician'].includes(role));
+  guide.hidden = !isDoctor;
+  if (!isDoctor) return;
+  const patients = new Map((snapshot?.patients || []).map((patient) => [patient.id, patient]));
+  const active = waitingQueue.filter((entry) => ['waiting', 'called', 'in_progress'].includes(entry.status));
+  if (!active.length) { host.innerHTML = '<p class="dash-empty">No patients are waiting right now.</p>'; return; }
+  host.innerHTML = active.slice(0, 8).map((entry, index) => {
+    const patient = patients.get(entry.patientId);
+    const name = patient ? patientLabel(patient) : 'Patient record unavailable';
+    const claim = entry.status === 'waiting' ? `<button type="button" class="secondary-action" data-doctor-queue-claim="${entry.id}">Claim & consult</button>` : `<span class="queue-status">${escapeHtml(String(entry.status).replace('_', ' '))}</span>`;
+    return `<div class="doctor-queue-row"><strong>#${index + 1} · ${escapeHtml(name)}</strong><span>${claim}</span></div>`;
+  }).join('');
 }
 
 async function loadWaitingQueue() {
@@ -2080,17 +2100,23 @@ document.querySelector('#schedule-form').addEventListener('submit', async (event
 document.querySelector('#encounter-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const data = formDataWithAc(event.target);
+  const patientId = String(data.patientId || '').trim();
+  if (!patientId) {
+    showErrorToast('Select a patient before starting the consultation.');
+    document.querySelector('#encounter-patient-ac .ac-input')?.focus();
+    return;
+  }
   // Auto-assign doctor: if current user is a doctor/radiologist, use their member ID; otherwise use dropdown selection
   const isDoctorRole = ['doctor','radiologist','therapist','lab_technician'].some((r) => currentRoles.includes(r));
   const doctorMemberId = isDoctorRole ? currentMemberId : (data.doctorMemberId || undefined);
   const specialistPayload = buildSpecialistPayload();
-  await submitOrQueue(event.target, {
+  const result = await submitOrQueue(event.target, {
     entityType: 'encounter',
     endpoint: '/api/encounters',
     payload: {
       tenantId,
       branchId: data.branchId,
-      patientId: data.patientId,
+      patientId,
       appointmentId: data.appointmentId || undefined,
       doctorMemberId,
       reason: data.reason,
@@ -2100,6 +2126,14 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
       specialistData: specialistPayload,
     },
   });
+  if (result.ok) {
+    if (activeQueueEntryId && result.body?.encounter?.id) {
+      await fetch(`/api/queue/${activeQueueEntryId}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'in_progress', consultationId: result.body.encounter.id }) });
+    }
+    showSuccessToast('Consultation started and saved. Continue with prescription, then sign it when complete.');
+    renderPatientAutocomplete('encounter-patient-ac', 'patientId', patientId);
+    renderEncounterHistory(patientId);
+  }
   // Reset specialist chart after submission
   currentEncounterSpecialistData = {};
   currentEncounterSpecialistType = '';
@@ -2321,6 +2355,25 @@ document.querySelector('#audit-filter').addEventListener('submit', async (event)
 });
 
 document.addEventListener('click', async (event) => {
+  const openTabButton = event.target.closest('[data-open-tab]');
+  if (openTabButton) {
+    document.querySelector(`.sidebar-item[data-tab="${openTabButton.dataset.openTab}"]`)?.click();
+    return;
+  }
+  const doctorQueueClaim = event.target.closest('[data-doctor-queue-claim]');
+  if (doctorQueueClaim) {
+    const response = await fetch(`/api/queue/${doctorQueueClaim.dataset.doctorQueueClaim}/claim`, { method: 'POST', headers: headers() });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) { showErrorToast(body.error || 'Unable to claim this patient.'); return; }
+    showSuccessToast('Patient claimed. Open Consultations to start the visit.');
+    await loadWaitingQueue();
+    const encounterBranch = document.querySelector('#encounter-form [name="branchId"]');
+    if (encounterBranch && body.queueEntry?.branchId) encounterBranch.value = body.queueEntry.branchId;
+    document.querySelector('.sidebar-item[data-tab="encounters"]')?.click();
+    activeQueueEntryId = body.queueEntry?.id || doctorQueueClaim.dataset.doctorQueueClaim || '';
+    if (body.queueEntry?.patientId) renderPatientAutocomplete('encounter-patient-ac', 'patientId', body.queueEntry.patientId);
+    return;
+  }
   const chargeRxBtn = event.target.closest('[data-charge-rx]');
   if (chargeRxBtn) { chargePrescription(chargeRxBtn.dataset.chargeRx); return; }
   const signBtn = event.target.closest('[data-sign]');
@@ -2338,7 +2391,17 @@ document.addEventListener('click', async (event) => {
   const resendId = event.target.dataset?.resend;
   const disableId = event.target.dataset?.disableAccount;
   const billingErr = document.querySelector('#billing-error');
-  if (signId) await fetch(`/api/encounters/${signId}/sign`, { method: 'POST', headers: headers(), body: '{}' });
+  if (signId) {
+    const response = await fetch(`/api/encounters/${signId}/sign`, { method: 'POST', headers: headers(), body: '{}' });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) showErrorToast(body.error || 'Unable to complete consultation.');
+    else {
+      if (activeQueueEntryId) await fetch(`/api/queue/${activeQueueEntryId}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'completed' }) });
+      showSuccessToast('Consultation marked complete.');
+      activeQueueEntryId = '';
+      await refresh();
+    }
+  }
   if (issueId) await fetch(`/api/prescriptions/${issueId}/issue`, { method: 'POST', headers: headers(), body: '{}' });
   if (issueInvoiceId) {
     const resp = await fetch(`/api/invoices/${issueInvoiceId}/issue`, { method: 'POST', headers: headers(), body: '{}' });
@@ -4205,7 +4268,7 @@ async function submitOrQueue(form, { entityType, endpoint, payload, errorEl }) {
     if (errorEl) errorEl.textContent = '';
     form.reset();
     await refresh();
-    return { ok: true };
+    return { ok: true, body };
   } catch (error) {
     if (error.clientError) return { ok: false };
     await queueCreate({ tenantId, entityType, payload, endpoint });

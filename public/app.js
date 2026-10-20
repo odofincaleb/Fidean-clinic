@@ -765,7 +765,7 @@ function renderWaitingQueue() {
   }).join('');
   host.querySelectorAll('[data-queue-patient]').forEach((button) => button.addEventListener('click', () => renderPatientDetail(button.dataset.queuePatient)));
   host.querySelectorAll('[data-queue-claim]').forEach((button) => button.addEventListener('click', async () => {
-    const response = await fetch(`/api/queue/${button.dataset.queueClaim}/claim`, { method: 'POST', headers: headers() });
+    const response = await fetch(`/api/queue/${button.dataset.queueClaim}/claim`, { method: 'POST', headers: headers(), body: '{}' });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) { showSuccessToast(`Queue claim failed: ${body.error || 'Unknown error'}`); return; }
     await loadWaitingQueue();
@@ -2408,7 +2408,7 @@ document.addEventListener('click', async (event) => {
   }
   const doctorQueueClaim = event.target.closest('[data-doctor-queue-claim]');
   if (doctorQueueClaim) {
-    const response = await fetch(`/api/queue/${doctorQueueClaim.dataset.doctorQueueClaim}/claim`, { method: 'POST', headers: headers() });
+    const response = await fetch(`/api/queue/${doctorQueueClaim.dataset.doctorQueueClaim}/claim`, { method: 'POST', headers: headers(), body: '{}' });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) { showErrorToast(body.error || 'Unable to claim this patient.'); return; }
     showSuccessToast('Patient claimed. Open Consultations to start the visit.');

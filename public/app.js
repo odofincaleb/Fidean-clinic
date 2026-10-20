@@ -37,6 +37,7 @@ let systemStatus = null;
 window.clinicToken = token;
 let currentPatientId = null;
 let currentMemberId = null;
+let waitingQueue = [];
 let patientImportRows = [];
 let patientImportHeaders = [];
 
@@ -717,6 +718,60 @@ function updateAppointmentServiceSummary() {
   summary.textContent = names.length ? `✓ Selected: ${names.join(' · ')}` : 'No services selected';
 }
 
+function patientLabel(patient) {
+  return `${patient.firstName || ''} ${patient.lastName || ''}`.trim() || patient.patientCode || 'Patient';
+}
+
+function renderWaitingQueue() {
+  const host = document.querySelector('#waiting-queue-list');
+  if (!host) return;
+  const patients = new Map((snapshot?.patients || []).map((patient) => [patient.id, patient]));
+  const members = new Map((snapshot?.members || []).map((member) => [member.id, member]));
+  const canClaim = currentRoles.includes('doctor');
+  if (!waitingQueue.length) {
+    host.innerHTML = '<p class="hint">No patients are currently in this branch queue.</p>';
+    return;
+  }
+  host.innerHTML = waitingQueue.map((entry, index) => {
+    const patient = patients.get(entry.patientId);
+    const doctor = entry.assignedDoctorMemberId ? members.get(entry.assignedDoctorMemberId) : null;
+    const patientName = patient ? patientLabel(patient) : 'Patient record unavailable';
+    const status = String(entry.status || 'waiting').replace('_', ' ');
+    const recordButton = patient ? `<button type="button" class="secondary-action" data-queue-patient="${patient.id}">Open record</button>` : '';
+    const actions = entry.status === 'waiting' && canClaim
+      ? `<button type="button" data-queue-claim="${entry.id}">Claim patient</button>`
+      : (entry.status === 'called' && entry.assignedDoctorMemberId === currentMemberId
+        ? `<button type="button" data-queue-status="${entry.id}" data-queue-next-status="in_progress">Start consultation</button>`
+        : (entry.status === 'in_progress' && entry.assignedDoctorMemberId === currentMemberId
+          ? `<button type="button" data-queue-status="${entry.id}" data-queue-next-status="completed">Complete consultation</button>` : ''));
+    return `<article class="card-rich waiting-queue-card"><div class="queue-main"><strong>#${index + 1} · ${escapeHtml(patientName)}</strong><p>Arrived ${entry.createdAt ? new Date(entry.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''} · <span class="queue-status">${escapeHtml(status)}</span>${doctor ? ` · ${escapeHtml(docLabel(doctor))}` : ' · Unassigned doctor'}</p></div><div class="card-actions">${recordButton}${actions}</div></article>`;
+  }).join('');
+  host.querySelectorAll('[data-queue-patient]').forEach((button) => button.addEventListener('click', () => renderPatientDetail(button.dataset.queuePatient)));
+  host.querySelectorAll('[data-queue-claim]').forEach((button) => button.addEventListener('click', async () => {
+    const response = await fetch(`/api/queue/${button.dataset.queueClaim}/claim`, { method: 'POST', headers: headers() });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) { showSuccessToast(`Queue claim failed: ${body.error || 'Unknown error'}`); return; }
+    await loadWaitingQueue();
+  }));
+  host.querySelectorAll('[data-queue-status]').forEach((button) => button.addEventListener('click', async () => {
+    const response = await fetch(`/api/queue/${button.dataset.queueStatus}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: button.dataset.queueNextStatus }) });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) { showSuccessToast(`Queue update failed: ${body.error || 'Unknown error'}`); return; }
+    await loadWaitingQueue();
+  }));
+}
+
+async function loadWaitingQueue() {
+  const branchId = document.querySelector('#queue-form [name="branchId"]')?.value || document.querySelector('#appointment-form [name="branchId"]')?.value || '';
+  if (!branchId || !token) return;
+  const response = await fetch(`/api/queue?branchId=${encodeURIComponent(branchId)}`, { headers: headers() });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) { waitingQueue = []; const error = document.querySelector('#queue-error'); if (error) error.textContent = body.error || 'Unable to load waiting queue.'; renderWaitingQueue(); return; }
+  const error = document.querySelector('#queue-error'); if (error) error.textContent = '';
+  waitingQueue = body.queueEntries || body.queue || [];
+  renderWaitingQueue();
+}
+
 function render() {
   if (!snapshot) return;
   document.querySelector('#app-loading')?.remove();
@@ -745,6 +800,8 @@ function render() {
   const canManageStaff = can('manage_staff');
   const canManageAppts = can('manage_appointments');
   const canCreateAppt = can('create_appointment');
+  const queueForm = document.querySelector('#queue-form');
+  if (queueForm) queueForm.hidden = !canCreateAppt;
   const canViewBilling = can('view_billing');
   const canViewPatients = can('view_patients');
 
@@ -847,9 +904,12 @@ function render() {
     const apptOptions = `<option value="">None</option>` + snapshot.appointments.map((item) => option(item.id, item.serviceName)).join('');
     const encounterOptions = `<option value="">No consultation</option>` + snapshot.encounters.map((item) => option(item.id, item.reason || item.id)).join('');
     document.querySelector('#appointment-form [name=branchId]').innerHTML = branchOptions;
+    document.querySelector('#queue-form [name=branchId]').innerHTML = branchOptions;
+    document.querySelector('#queue-form [name=patientId]').innerHTML = '<option value="">Select patient</option>' + snapshot.patients.map((patient) => option(patient.id, `${patientLabel(patient)} · ${patient.patientCode || ''}`)).join('');
     const appointmentBranchSelect = document.querySelector('#appointment-form [name=branchId]');
     if (appointmentBranchSelect) appointmentBranchSelect._onCallBound = appointmentBranchSelect._onCallBound || appointmentBranchSelect.addEventListener('change', renderDoctorOnCall);
     renderDoctorOnCall();
+    renderWaitingQueue();
     document.querySelector('#appointment-form [name=doctorMemberId]').innerHTML = `<option value="">No doctor</option>${doctorOptions}`;
     const serviceOptions = snapshot.services.map((item) => option(item.id, `${item.name} (${item.durationMinutes}min · ₦${item.priceKobo.toLocaleString()})`)).join('');
     document.querySelector('#appointment-service-select').innerHTML = serviceOptions;
@@ -1176,6 +1236,7 @@ async function refresh() {
   systemStatus = statusRes.ok ? await statusRes.json() : null;
   staffMessages = msgRes.ok ? (await msgRes.json()).messages || [] : [];
   render();
+  await loadWaitingQueue();
   refreshBroadcastPreview();
   // Restore last active tab after page refresh
   const savedTab = localStorage.getItem('clinic_active_tab');
@@ -1792,6 +1853,25 @@ document.querySelector('#appointment-form').addEventListener('submit', async (ev
   });
   if (result.queued && err) err.textContent = '';
 });
+
+document.querySelector('#queue-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.target));
+  const error = document.querySelector('#queue-error');
+  const response = await fetch('/api/queue', {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ tenantId, branchId: data.branchId, patientId: data.patientId, priority: Number(data.priority || 0) }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) { if (error) error.textContent = body.error || 'Unable to add patient to the waiting queue.'; return; }
+  if (error) error.textContent = '';
+  showSuccessToast('Patient added to the waiting queue.');
+  event.target.querySelector('[name="patientId"]').value = '';
+  await loadWaitingQueue();
+});
+
+document.querySelector('#queue-form [name="branchId"]').addEventListener('change', loadWaitingQueue);
 
 document.querySelector('#availability-form').addEventListener('submit', async (event) => {
   event.preventDefault();

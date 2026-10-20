@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { requireAuth, signToken } from './auth/context.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerClinicalRoutes } from './routes/clinical.js';
+import { registerQueueRoutes } from './routes/queue.js';
 import { registerMessagesRoutes } from './routes/messages.js';
 import { registerBroadcastRoutes } from './routes/broadcast.js';
 import { registerPaymentsRoutes } from './routes/payments.js';
@@ -187,6 +188,7 @@ app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POS
 
   registerAuthRoutes(app, repo);
   registerClinicalRoutes(app, repo);
+  registerQueueRoutes(app, repo);
   registerSettingsRoutes(app, repo);
   registerReportsRoutes(app, repo);
   registerPaymentsRoutes(app, repo);

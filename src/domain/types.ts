@@ -126,6 +126,25 @@ export interface Appointment {
   createdAt: string;
 }
 
+export type QueueEntryStatus = 'waiting' | 'called' | 'in_progress' | 'completed' | 'cancelled' | 'no_show';
+
+export interface QueueEntry {
+  id: string;
+  tenantId: string;
+  branchId: string;
+  patientId: string;
+  preferredDoctorMemberId?: string;
+  assignedDoctorMemberId?: string;
+  queueNumber: number;
+  priority: number;
+  status: QueueEntryStatus;
+  consultationId?: string;
+  arrivedAt: string;
+  calledAt?: string;
+  completedAt?: string;
+  createdAt: string;
+}
+
 export interface DoctorSchedule {
   id: string;
   tenantId: string;

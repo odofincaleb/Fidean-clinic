@@ -2,6 +2,7 @@ import pg from 'pg';
 import type {
   Appointment,
   AuditLog,
+  QueueEntry,
   Branch,
   ClinicSettings,
   DoctorSchedule,
@@ -28,6 +29,7 @@ import type {
   TenantSnapshot,
   WalletTransaction,
 } from '../domain/types.js';
+import { hasRole } from '../domain/types.js';
 import { applyInvoicePayment, assertScheduleWindow, finalizeInvoiceFields, toPublicPatientAccount, withInvoiceBalance } from '../domain/clinical.js';
 import { assertAppointmentFits } from '../domain/appointmentGuard.js';
 import { assertValidTransition } from '../domain/transitions.js';
@@ -38,6 +40,8 @@ import type {
   AppointmentInput,
   AppointmentListFilters,
   AuthUser,
+  QueueEntryInput,
+  QueueListFilters,
   BranchInput,
   ClinicRepository,
   DoctorScheduleInput,
@@ -171,6 +175,14 @@ function mapAppointment(row: pg.QueryResultRow): Appointment {
     notes: row.notes ?? undefined,
     createdAt: iso(row.created_at),
   };
+}
+
+function mapQueueEntry(row: pg.QueryResultRow): QueueEntry {
+  return { id: row.id, tenantId: row.tenant_id, branchId: row.branch_id, patientId: row.patient_id,
+    preferredDoctorMemberId: row.preferred_doctor_member_id ?? undefined, assignedDoctorMemberId: row.assigned_doctor_member_id ?? undefined,
+    queueNumber: row.queue_number, priority: row.priority, status: row.status, consultationId: row.consultation_id ?? undefined,
+    arrivedAt: iso(row.arrived_at), calledAt: row.called_at ? iso(row.called_at) : undefined,
+    completedAt: row.completed_at ? iso(row.completed_at) : undefined, createdAt: iso(row.created_at) };
 }
 
 function mapSchedule(row: pg.QueryResultRow): DoctorSchedule {
@@ -808,6 +820,52 @@ export class PostgresClinicRepository implements ClinicRepository {
       [appointmentId, status],
     );
     return mapAppointment(result.rows[0]);
+  }
+
+  async createQueueEntry(input: QueueEntryInput): Promise<QueueEntry> {
+    const tenant = await this.getTenant(input.tenantId);
+    if (!tenant) throw notFound('TENANT_NOT_FOUND');
+    const branch = await this.getBranch(input.branchId);
+    if (!branch || branch.tenantId !== input.tenantId) throw notFound('BRANCH_NOT_FOUND');
+    const patient = await this.getPatient(input.patientId);
+    if (!patient || patient.tenantId !== input.tenantId) throw notFound('PATIENT_NOT_FOUND');
+    const result = await this.pool.query(`INSERT INTO queue_entries (tenant_id, branch_id, patient_id, preferred_doctor_member_id, queue_number, priority, arrived_at)
+      VALUES ($1, $2, $3, $4, COALESCE((SELECT MAX(queue_number) + 1 FROM queue_entries WHERE branch_id = $2), 1), $5, COALESCE($6, now())) RETURNING *`, [input.tenantId, input.branchId, input.patientId, input.preferredDoctorMemberId ?? null, input.priority ?? 0, input.arrivedAt ?? null]);
+    return mapQueueEntry(result.rows[0]);
+  }
+
+  async listQueueEntries(tenantId: string, filters?: QueueListFilters): Promise<QueueEntry[]> {
+    const clauses = ['tenant_id = $1']; const values: unknown[] = [tenantId];
+    if (filters?.branchId) { values.push(filters.branchId); clauses.push(`branch_id = $${values.length}`); }
+    if (filters?.status) { values.push(filters.status); clauses.push(`status = $${values.length}`); }
+    if (filters?.assignedDoctorMemberId) { values.push(filters.assignedDoctorMemberId); clauses.push(`assigned_doctor_member_id = $${values.length}`); }
+    const result = await this.pool.query(`SELECT * FROM queue_entries WHERE ${clauses.join(' AND ')} ORDER BY priority DESC, queue_number ASC`, values);
+    return result.rows.map(mapQueueEntry);
+  }
+
+  async getQueueEntry(queueEntryId: string): Promise<QueueEntry | undefined> {
+    const result = await this.pool.query('SELECT * FROM queue_entries WHERE id = $1', [queueEntryId]);
+    return result.rows[0] ? mapQueueEntry(result.rows[0]) : undefined;
+  }
+
+  async claimQueueEntry(queueEntryId: string, doctorMemberId: string): Promise<QueueEntry> {
+    const entry = await this.getQueueEntry(queueEntryId);
+    if (!entry) throw notFound('QUEUE_ENTRY_NOT_FOUND');
+    const doctor = await this.getMember(doctorMemberId);
+    if (!doctor || doctor.tenantId !== entry.tenantId || !hasRole(doctor, 'doctor') || (doctor.branchIds.length > 0 && !doctor.branchIds.includes(entry.branchId))) throw httpError('BRANCH_FORBIDDEN', 403);
+    if (entry.status !== 'waiting') throw httpError(`QUEUE_ENTRY_NOT_WAITING:${entry.status}`, 409);
+    const result = await this.pool.query("UPDATE queue_entries SET assigned_doctor_member_id = $2, status = 'called', called_at = now() WHERE id = $1 AND status = 'waiting' RETURNING *", [queueEntryId, doctorMemberId]);
+    if (!result.rows[0]) throw httpError('QUEUE_ENTRY_NOT_WAITING', 409);
+    return mapQueueEntry(result.rows[0]);
+  }
+
+  async transitionQueueEntry(queueEntryId: string, status: QueueEntry['status'], consultationId?: string): Promise<QueueEntry> {
+    const entry = await this.getQueueEntry(queueEntryId);
+    if (!entry) throw notFound('QUEUE_ENTRY_NOT_FOUND');
+    const allowed: Record<QueueEntry['status'], QueueEntry['status'][]> = { waiting: ['called', 'cancelled', 'no_show'], called: ['in_progress', 'waiting', 'cancelled', 'no_show'], in_progress: ['completed', 'cancelled'], completed: [], cancelled: [], no_show: [] };
+    if (!allowed[entry.status].includes(status)) throw httpError(`INVALID_QUEUE_TRANSITION:${entry.status}->${status}`, 409);
+    const result = await this.pool.query("UPDATE queue_entries SET status = $2, consultation_id = COALESCE($3, consultation_id), completed_at = CASE WHEN $2 IN ('completed', 'cancelled', 'no_show') THEN now() ELSE completed_at END WHERE id = $1 RETURNING *", [queueEntryId, status, consultationId ?? null]);
+    return mapQueueEntry(result.rows[0]);
   }
 
   async visibleBranchesForMember(memberId: string): Promise<Branch[]> {

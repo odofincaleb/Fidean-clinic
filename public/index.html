@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Fidean Clinic SaaS</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%233c2dc4'/></svg>" />
-  <link rel="stylesheet" href="/style.css?v=65" />
+  <link rel="stylesheet" href="/style.css?v=66" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -409,6 +409,19 @@
           <label>Date & time <input name="startsAt" type="datetime-local" required /></label>
           <button type="submit">Book appointment</button>
         </form>
+        <section class="waiting-queue-panel" aria-live="polite">
+          <div class="waiting-queue-heading">
+            <div><h3>Walk-in waiting queue</h3><p class="panel-subtitle">Add walk-in patients to this branch queue. Any on-call doctor can claim the next patient.</p></div>
+          </div>
+          <form id="queue-form" class="form">
+            <label>Branch <select name="branchId" required></select></label>
+            <label>Patient <select name="patientId" required></select></label>
+            <label>Priority <select name="priority"><option value="0">Normal</option><option value="1">Priority</option><option value="2">Urgent</option></select></label>
+            <button type="submit">Add to waiting queue</button>
+          </form>
+          <div id="waiting-queue-list" class="cards"></div>
+          <p id="queue-error" class="hint"></p>
+        </section>
         <div id="doctor-on-call" class="doctor-on-call" aria-live="polite"></div>
         <p id="appointment-error" class="hint"></p>
         <form id="availability-form" class="form">
@@ -1101,7 +1114,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=admin-pharmacy-v01" type="module"></script>
+  <script src="/app.js?v=walk-in-queue-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

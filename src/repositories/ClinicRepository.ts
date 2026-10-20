@@ -1,6 +1,7 @@
 import type {
   Appointment,
   AuditLog,
+  QueueEntry,
   Branch,
   ClinicSettings,
   DoctorSchedule,
@@ -30,6 +31,21 @@ import type {
   TenantSnapshot,
   WalletTransaction,
 } from '../domain/types.js';
+
+export interface QueueEntryInput {
+  tenantId: string;
+  branchId: string;
+  patientId: string;
+  preferredDoctorMemberId?: string;
+  priority?: number;
+  arrivedAt?: string;
+}
+
+export interface QueueListFilters {
+  branchId?: string;
+  status?: QueueEntry['status'];
+  assignedDoctorMemberId?: string;
+}
 
 export interface TenantInput {
   name: string;
@@ -279,6 +295,12 @@ export interface ClinicRepository {
   createAppointment(input: AppointmentInput): Promise<Appointment>;
   updateAppointment(appointmentId: string, patch: Partial<Pick<Appointment, 'startsAt' | 'serviceName' | 'doctorMemberId' | 'notes'>>): Promise<Appointment>;
   transitionAppointment(appointmentId: string, status: Appointment['status']): Promise<Appointment>;
+
+  createQueueEntry(input: QueueEntryInput): Promise<QueueEntry>;
+  listQueueEntries(tenantId: string, filters?: QueueListFilters): Promise<QueueEntry[]>;
+  getQueueEntry(queueEntryId: string): Promise<QueueEntry | undefined>;
+  claimQueueEntry(queueEntryId: string, doctorMemberId: string): Promise<QueueEntry>;
+  transitionQueueEntry(queueEntryId: string, status: QueueEntry['status'], consultationId?: string): Promise<QueueEntry>;
 
   visibleBranchesForMember(memberId: string): Promise<Branch[]>;
   getTenantSnapshot(tenantId: string): Promise<TenantSnapshot>;

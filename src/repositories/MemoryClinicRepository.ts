@@ -2,6 +2,7 @@ import { nanoid } from 'nanoid';
 import type {
   Appointment,
   AuditLog,
+  QueueEntry,
   Branch,
   HmoInsurance,
   ClinicSettings,
@@ -30,6 +31,8 @@ import type {
 } from '../domain/types.js';
 import { applyInvoicePayment, assertScheduleWindow, finalizeInvoiceFields, toPublicPatientAccount } from '../domain/clinical.js';
 import { assertAppointmentFits } from '../domain/appointmentGuard.js';
+import { hasRole } from '../domain/types.js';
+import { canAccessBranch } from '../auth/rbac.js';
 import { assertValidTransition } from '../domain/transitions.js';
 import { httpError, notFound } from '../http/errors.js';
 import { applyAppointmentFilters } from './appointmentFilters.js';
@@ -38,6 +41,8 @@ import type {
   AppointmentInput,
   AppointmentListFilters,
   AuthUser,
+  QueueEntryInput,
+  QueueListFilters,
   BranchInput,
   ClinicRepository,
   DoctorScheduleInput,
@@ -83,6 +88,7 @@ export class MemoryClinicRepository implements ClinicRepository {
   private patients = new Map<string, Patient>();
   private services = new Map<string, Service>();
   private appointments = new Map<string, Appointment>();
+  private queueEntries = new Map<string, QueueEntry>();
   private users = new Map<string, AuthUser>();
   private memberUserIds = new Map<string, string>();
   private doctorSchedules = new Map<string, DoctorSchedule>();
@@ -328,6 +334,52 @@ export class MemoryClinicRepository implements ClinicRepository {
     assertValidTransition(appointment.status, status);
     const next = { ...appointment, status };
     this.appointments.set(appointmentId, next);
+    return next;
+  }
+
+  async createQueueEntry(input: QueueEntryInput): Promise<QueueEntry> {
+    if (!this.tenants.has(input.tenantId)) throw notFound('TENANT_NOT_FOUND');
+    const branch = requireEntity(this.branches.get(input.branchId), 'BRANCH_NOT_FOUND');
+    if (branch.tenantId !== input.tenantId) throw httpError('FORBIDDEN', 403);
+    const patient = requireEntity(this.patients.get(input.patientId), 'PATIENT_NOT_FOUND');
+    if (patient.tenantId !== input.tenantId) throw httpError('FORBIDDEN', 403);
+    if (input.preferredDoctorMemberId) {
+      const doctor = requireEntity(this.members.get(input.preferredDoctorMemberId), 'MEMBER_NOT_FOUND');
+      if (doctor.tenantId !== input.tenantId || !hasRole(doctor, 'doctor')) throw httpError('INVALID_DOCTOR', 400);
+    }
+    const branchEntries = [...this.queueEntries.values()].filter((x) => x.branchId === input.branchId);
+    const entry: QueueEntry = {
+      id: nanoid(), tenantId: input.tenantId, branchId: input.branchId, patientId: input.patientId,
+      preferredDoctorMemberId: input.preferredDoctorMemberId, queueNumber: branchEntries.reduce((n, x) => Math.max(n, x.queueNumber), 0) + 1,
+      priority: input.priority ?? 0, status: 'waiting', arrivedAt: input.arrivedAt ?? now(), createdAt: now(),
+    };
+    this.queueEntries.set(entry.id, entry);
+    return entry;
+  }
+
+  async listQueueEntries(tenantId: string, filters?: QueueListFilters): Promise<QueueEntry[]> {
+    return [...this.queueEntries.values()].filter((x) => x.tenantId === tenantId && (!filters?.branchId || x.branchId === filters.branchId) && (!filters?.status || x.status === filters.status) && (!filters?.assignedDoctorMemberId || x.assignedDoctorMemberId === filters.assignedDoctorMemberId)).sort((a, b) => b.priority - a.priority || a.queueNumber - b.queueNumber);
+  }
+
+  async getQueueEntry(queueEntryId: string): Promise<QueueEntry | undefined> { return this.queueEntries.get(queueEntryId); }
+
+  async claimQueueEntry(queueEntryId: string, doctorMemberId: string): Promise<QueueEntry> {
+    const entry = requireEntity(this.queueEntries.get(queueEntryId), 'QUEUE_ENTRY_NOT_FOUND');
+    const doctor = requireEntity(this.members.get(doctorMemberId), 'MEMBER_NOT_FOUND');
+    if (doctor.tenantId !== entry.tenantId || !hasRole(doctor, 'doctor')) throw httpError('INVALID_DOCTOR', 403);
+    if (!canAccessBranch(doctor, entry.branchId)) throw httpError('BRANCH_FORBIDDEN', 403);
+    if (entry.status !== 'waiting') throw httpError(`QUEUE_ENTRY_NOT_WAITING:${entry.status}`, 409);
+    const next = { ...entry, assignedDoctorMemberId: doctorMemberId, status: 'called' as const, calledAt: now() };
+    this.queueEntries.set(queueEntryId, next);
+    return next;
+  }
+
+  async transitionQueueEntry(queueEntryId: string, status: QueueEntry['status'], consultationId?: string): Promise<QueueEntry> {
+    const entry = requireEntity(this.queueEntries.get(queueEntryId), 'QUEUE_ENTRY_NOT_FOUND');
+    const allowed: Record<QueueEntry['status'], QueueEntry['status'][]> = { waiting: ['called', 'cancelled', 'no_show'], called: ['in_progress', 'waiting', 'cancelled', 'no_show'], in_progress: ['completed', 'cancelled'], completed: [], cancelled: [], no_show: [] };
+    if (!allowed[entry.status].includes(status)) throw httpError(`INVALID_QUEUE_TRANSITION:${entry.status}->${status}`, 409);
+    const next = { ...entry, status, consultationId: consultationId ?? entry.consultationId, completedAt: ['completed', 'cancelled', 'no_show'].includes(status) ? now() : entry.completedAt };
+    this.queueEntries.set(queueEntryId, next);
     return next;
   }
 

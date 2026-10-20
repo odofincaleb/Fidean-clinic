@@ -1117,3 +1117,16 @@ button { border: 0; cursor: pointer; }
 .rx-table th,.rx-table td{border:1px solid var(--border);padding:6px 10px;text-align:left}
 .rx-table th{background:#f3effc;color:var(--purple-strong);font-weight:700}
 .pharm-qty{width:70px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:.84rem}
+
+/* Dashboard visual hierarchy */
+.app-workspace{background:linear-gradient(180deg,#f3f4fa 0%,#eef0f7 100%);border-color:rgba(62,48,137,.18)}
+.app-topbar{background:linear-gradient(135deg,#2d235d 0%,#5142a6 100%);border-color:rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(45,35,93,.2)}
+.app-topbar .topbar-brand strong{color:#fff}.app-topbar .topbar-brand small{color:rgba(255,255,255,.72)}
+.app-topbar .sidebar-toggle{color:#fff}
+.app-topbar .status-pill,.app-topbar .role-badge{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
+.app-topbar .topbar-actions button{min-height:40px;padding:9px 16px;border-radius:11px;color:#302565;background:#fff;box-shadow:0 8px 18px rgba(20,12,65,.22);font-weight:850}
+.app-topbar .topbar-actions button:hover{background:#f3f0ff;transform:translateY(-1px)}
+.sidebar{background:#f8f9fc;border-right:1px solid #dfe2ec;box-shadow:inset -1px 0 0 rgba(255,255,255,.7)}
+.sidebar-section{color:#76758d}.sidebar-item{color:#4f5064}.sidebar-item:hover{background:#e9ebf4}.sidebar-item.active{background:#e5e1ff;color:#4b3bc1;box-shadow:inset 3px 0 0 #6657f4}
+.consultation-save-button{color:#fff;background:linear-gradient(135deg,#7768ff,#584ee8);box-shadow:0 12px 24px rgba(88,78,232,.24);font-weight:800}
+.consultation-save-button:hover{background:linear-gradient(135deg,#6657f4,#4b3bc1);transform:translateY(-1px)}

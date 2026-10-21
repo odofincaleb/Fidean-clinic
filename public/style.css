@@ -478,10 +478,11 @@ button { border: 0; cursor: pointer; }
 .settings-form textarea { grid-column: 1 / -1; }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-#schedule-list { grid-template-columns: repeat(3, 1fr); }
-.schedule-layout { display: flex; gap: 24px; align-items: flex-start; }
-.schedule-form-col { flex: 0 0 260px; }
-.schedule-cards-col { flex: 1; min-width: 0; }
+#schedule-list { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+.schedule-layout { display: flex; gap: 24px; align-items: flex-start; min-width: 0; }
+.schedule-form-col { flex: 0 0 280px; position: sticky; top: 16px; }
+.schedule-cards-col { flex: 1; min-width: 0; max-height: calc(100vh - 150px); overflow-y: auto; padding: 2px 8px 24px 2px; }
+.schedule-help { max-width: 760px; }
 #settings .cards { grid-template-columns: 1fr; max-width: 640px; }
 .stat,
 .panel article,
@@ -621,8 +622,13 @@ button { border: 0; cursor: pointer; }
 }
 .inline-edit-actions .delete-btn,
 .encounter-edit-actions .delete-btn { margin-left: 0; }
+.schedule-edit-grid { min-width: 0; }
+.schedule-edit-grid .inline-edit-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 @media (max-width: 720px) {
+  .schedule-layout { display: block; }
+  .schedule-form-col { position: static; }
+  .schedule-cards-col { max-height: none; overflow: visible; padding: 0; }
   .inline-card-edit,
   .encounter-edit-grid,
   .schedule-edit-grid {
@@ -640,6 +646,7 @@ button { border: 0; cursor: pointer; }
     bottom: 6px;
     padding: 7px;
   }
+  .schedule-edit-grid .inline-edit-actions { grid-template-columns: 1fr 1fr; }
   .inline-edit-actions .delete-btn,
   .encounter-edit-actions .delete-btn {
     grid-column: 1 / -1;

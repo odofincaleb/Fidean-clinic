@@ -56,6 +56,7 @@ export function registerClinicalRoutes(app: FastifyInstance, repo: ClinicReposit
     if (schedule.tenantId !== auth.tenantId) throw httpError('FORBIDDEN', 403);
     assertBranchAccess(auth.member, schedule.branchId);
     const patch = z.object({
+      weekday: z.number().int().min(0).max(6).optional(),
       startsAt: time.optional(),
       endsAt: time.optional(),
       slotMinutes: z.number().int().min(5).optional(),

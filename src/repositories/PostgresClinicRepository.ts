@@ -1020,15 +1020,15 @@ export class PostgresClinicRepository implements ClinicRepository {
 
   async updateDoctorSchedule(
     scheduleId: string,
-    patch: Partial<Pick<DoctorSchedule, 'startsAt' | 'endsAt' | 'slotMinutes' | 'active'>>,
+    patch: Partial<Pick<DoctorSchedule, 'weekday' | 'startsAt' | 'endsAt' | 'slotMinutes' | 'active'>>,
   ): Promise<DoctorSchedule> {
     const current = await this.getDoctorSchedule(scheduleId);
     if (!current) throw notFound('SCHEDULE_NOT_FOUND');
     const next = { ...current, ...patch };
     assertScheduleWindow(next.startsAt, next.endsAt, next.slotMinutes);
     const result = await this.pool.query(
-      `UPDATE doctor_schedules SET starts_at=$2, ends_at=$3, slot_minutes=$4, active=$5 WHERE id=$1 RETURNING *`,
-      [scheduleId, next.startsAt, next.endsAt, next.slotMinutes, next.active],
+      `UPDATE doctor_schedules SET weekday=$2, starts_at=$3, ends_at=$4, slot_minutes=$5, active=$6 WHERE id=$1 RETURNING *`,
+      [scheduleId, next.weekday, next.startsAt, next.endsAt, next.slotMinutes, next.active],
     );
     return mapSchedule(result.rows[0]);
   }

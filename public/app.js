@@ -3139,9 +3139,10 @@ document.addEventListener('click', async (e) => {
     const inputs = card.querySelectorAll('.edit-inline input, .edit-inline select');
     const data = {};
     inputs.forEach((input) => { if (input.name) data[input.name] = input.value; });
-    if (data.weekday) data.weekday = Number(data.weekday);
+    if (data.weekday !== undefined) data.weekday = Number(data.weekday);
     if (data.slotMinutes) data.slotMinutes = Number(data.slotMinutes);
-    await fetch(`/api/doctor-schedules/${saveSchedule.dataset.saveSchedule}`, { method: 'PATCH', headers: headers(), body: JSON.stringify(data) });
+    const response = await fetch(`/api/doctor-schedules/${saveSchedule.dataset.saveSchedule}`, { method: 'PATCH', headers: headers(), body: JSON.stringify(data) });
+    if (!response.ok) { const body = await response.json().catch(() => ({})); showErrorToast(body.error || 'Schedule update failed.'); return; }
     await refresh();
     showSuccessToast('Schedule updated.');
     return;
@@ -3159,7 +3160,8 @@ document.addEventListener('click', async (e) => {
   const deleteSchedule = e.target.closest('[data-delete-schedule]');
   if (deleteSchedule) {
     if (!confirm('Delete this schedule slot?')) return;
-    await fetch(`/api/doctor-schedules/${deleteSchedule.dataset.deleteSchedule}`, { method: 'DELETE', headers: headers() });
+    const response = await fetch(`/api/doctor-schedules/${deleteSchedule.dataset.deleteSchedule}`, { method: 'DELETE', headers: headers(), body: '{}' });
+    if (!response.ok) { const body = await response.json().catch(() => ({})); showErrorToast(body.error || 'Schedule deletion failed.'); return; }
     await refresh();
     showSuccessToast('Schedule deleted.');
     return;

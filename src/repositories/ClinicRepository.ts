@@ -322,7 +322,7 @@ export interface ClinicRepository {
   listDoctorSchedules(tenantId: string, filters?: { branchId?: string; doctorMemberId?: string }): Promise<DoctorSchedule[]>;
   getDoctorSchedule(scheduleId: string): Promise<DoctorSchedule | undefined>;
   createDoctorSchedule(input: DoctorScheduleInput): Promise<DoctorSchedule>;
-  updateDoctorSchedule(scheduleId: string, patch: Partial<Pick<DoctorSchedule, 'startsAt' | 'endsAt' | 'slotMinutes' | 'active'>>): Promise<DoctorSchedule>;
+  updateDoctorSchedule(scheduleId: string, patch: Partial<Pick<DoctorSchedule, 'weekday' | 'startsAt' | 'endsAt' | 'slotMinutes' | 'active'>>): Promise<DoctorSchedule>;
   deleteDoctorSchedule(scheduleId: string): Promise<void>;
 
   listEncounters(tenantId: string, filters?: { patientId?: string; branchId?: string; appointmentId?: string }): Promise<Encounter[]>;

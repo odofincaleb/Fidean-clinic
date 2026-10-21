@@ -525,7 +525,7 @@ export class MemoryClinicRepository implements ClinicRepository {
 
   async updateDoctorSchedule(
     scheduleId: string,
-    patch: Partial<Pick<DoctorSchedule, 'startsAt' | 'endsAt' | 'slotMinutes' | 'active'>>,
+    patch: Partial<Pick<DoctorSchedule, 'weekday' | 'startsAt' | 'endsAt' | 'slotMinutes' | 'active'>>,
   ): Promise<DoctorSchedule> {
     const current = requireEntity(this.doctorSchedules.get(scheduleId), 'SCHEDULE_NOT_FOUND');
     const next = { ...current, ...patch };

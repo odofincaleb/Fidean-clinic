@@ -895,8 +895,20 @@ function renderWaitingQueue() {
   host.querySelectorAll('[data-queue-status]').forEach((button) => button.addEventListener('click', async () => {
     const response = await fetch(`/api/queue/${button.dataset.queueStatus}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: button.dataset.queueNextStatus }) });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) { showSuccessToast(`Queue update failed: ${body.error || 'Unknown error'}`); return; }
+    if (!response.ok) { showErrorToast(`Queue update failed: ${body.error || 'Unknown error'}`); return; }
     await loadWaitingQueue();
+    if (button.dataset.queueNextStatus === 'in_progress' && body.queueEntry) {
+      activeQueueEntryId = body.queueEntry.id || button.dataset.queueStatus || '';
+      activeQueueServiceId = body.queueEntry.serviceId || body.queueEntry.serviceIds?.[0] || '';
+      const encounterBranch = document.querySelector('#encounter-form [name="branchId"]');
+      if (encounterBranch && body.queueEntry.branchId) encounterBranch.value = body.queueEntry.branchId;
+      document.querySelector('.sidebar-item[data-tab="encounters"]')?.click();
+      if (body.queueEntry.patientId) {
+        renderPatientAutocomplete('encounter-patient-ac', 'patientId', body.queueEntry.patientId);
+        renderEncounterHistory(body.queueEntry.patientId);
+        refreshEncounterContext();
+      }
+    }
   }));
 }
 

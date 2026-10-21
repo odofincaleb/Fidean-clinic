@@ -1043,7 +1043,7 @@ function render() {
   document.querySelector('#appointment-list').innerHTML = snapshot.appointments.map((appt) => {
     const branch = snapshot.branches.find((item) => item.id === appt.branchId);
     const patient = snapshot.patients.find((item) => item.id === appt.patientId);
-    return `<article><h3>${appt.serviceName}</h3><p>${patient?.firstName || 'Patient'} at ${branch?.name || 'Branch'} · ${appt.status}</p><small>${new Date(appt.startsAt).toLocaleString()}</small></article>`;
+    return `<article class="card-rich appointment-card" data-appointment-id="${appt.id}"><h3>${escapeHtml(appt.serviceName)}</h3><p>${escapeHtml(patient?.firstName || 'Patient')} at ${escapeHtml(branch?.name || 'Branch')} · <span class="badge badge-${escapeHtml(appt.status)}">${escapeHtml(appt.status)}</span></p><small>${new Date(appt.startsAt).toLocaleString()}</small><div class="card-actions"><button type="button" class="secondary-action" data-edit-appointment="${appt.id}">Edit</button>${!['cancelled','completed','no_show'].includes(appt.status) ? `<button type="button" class="delete-btn" data-cancel-appointment="${appt.id}">Delete</button>` : ''}</div></article>`;
   }).join('');
 
   document.querySelector('#member-list').innerHTML = snapshot.members.map((member) => {
@@ -2253,7 +2253,7 @@ document.querySelector('#calendar-filter').addEventListener('submit', async (eve
   document.querySelector('#calendar-list').innerHTML = list.map((appt) => {
     const branch = snapshot.branches.find((item) => item.id === appt.branchId);
     const patient = snapshot.patients.find((item) => item.id === appt.patientId);
-    return `<article><h3>${appt.serviceName}</h3><p>${patient?.firstName || 'Patient'} at ${branch?.name || 'Branch'} · ${appt.status}</p><small>${new Date(appt.startsAt).toLocaleString()}</small></article>`;
+    return `<article class="card-rich appointment-card" data-appointment-id="${appt.id}"><h3>${escapeHtml(appt.serviceName)}</h3><p>${escapeHtml(patient?.firstName || 'Patient')} at ${escapeHtml(branch?.name || 'Branch')} · <span class="badge badge-${escapeHtml(appt.status)}">${escapeHtml(appt.status)}</span></p><small>${new Date(appt.startsAt).toLocaleString()}</small><div class="card-actions"><button type="button" class="secondary-action" data-edit-appointment="${appt.id}">Edit</button>${!['cancelled','completed','no_show'].includes(appt.status) ? `<button type="button" class="delete-btn" data-cancel-appointment="${appt.id}">Delete</button>` : ''}</div></article>`;
   }).join('');
 });
 

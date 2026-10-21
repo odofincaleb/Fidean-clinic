@@ -1068,7 +1068,7 @@ function render() {
   const apptCard = (appt) => {
     const branch = snapshot.branches.find((item) => item.id === appt.branchId);
     const patient = snapshot.patients.find((item) => item.id === appt.patientId);
-    return `<article><h3>${appt.serviceName}</h3><p>${patient?.firstName || 'Patient'} at ${branch?.name || 'Branch'} · ${appt.status}</p><small>${new Date(appt.startsAt).toLocaleString()}</small></article>`;
+    return `<article class="card-rich appointment-card" data-appointment-id="${appt.id}"><h3>${escapeHtml(appt.serviceName)}</h3><p>${escapeHtml(patient?.firstName || 'Patient')} at ${escapeHtml(branch?.name || 'Branch')} · <span class="badge badge-${escapeHtml(appt.status)}">${escapeHtml(appt.status)}</span></p><small>${new Date(appt.startsAt).toLocaleString()}</small><div class="card-actions"><button type="button" class="secondary-action" data-edit-appointment="${appt.id}">Edit</button>${!['cancelled','completed','no_show'].includes(appt.status) ? `<button type="button" class="delete-btn" data-cancel-appointment="${appt.id}">Delete</button>` : ''}</div></article>`;
   };
   document.querySelector('#calendar-list').innerHTML = (snapshot.appointments || []).map(apptCard).join('');
   document.querySelector('#schedule-list').innerHTML = (snapshot.doctorSchedules || []).map((item) => {
@@ -2255,6 +2255,33 @@ document.querySelector('#calendar-filter').addEventListener('submit', async (eve
     const patient = snapshot.patients.find((item) => item.id === appt.patientId);
     return `<article><h3>${appt.serviceName}</h3><p>${patient?.firstName || 'Patient'} at ${branch?.name || 'Branch'} · ${appt.status}</p><small>${new Date(appt.startsAt).toLocaleString()}</small></article>`;
   }).join('');
+});
+
+document.addEventListener('click', async (event) => {
+  const editAppointment = event.target.closest('[data-edit-appointment]');
+  if (editAppointment) {
+    const appointment = (snapshot.appointments || []).find((item) => item.id === editAppointment.dataset.editAppointment);
+    if (!appointment) return;
+    const serviceName = prompt('Service:', appointment.serviceName);
+    if (serviceName === null) return;
+    const startsAt = prompt('Appointment date/time (ISO format):', appointment.startsAt);
+    if (startsAt === null) return;
+    const response = await fetch(`/api/appointments/${appointment.id}`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ serviceName: serviceName.trim(), startsAt }) });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) { showErrorToast(body.error || 'Unable to update appointment.'); return; }
+    showSuccessToast('Appointment updated.');
+    await refresh();
+    return;
+  }
+  const cancelAppointment = event.target.closest('[data-cancel-appointment]');
+  if (cancelAppointment) {
+    if (!confirm('Delete this appointment? It will be cancelled and kept in history.')) return;
+    const response = await fetch(`/api/appointments/${cancelAppointment.dataset.cancelAppointment}/transition`, { method: 'POST', headers: headers(), body: JSON.stringify({ status: 'cancelled' }) });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) { showErrorToast(body.error || 'Unable to cancel appointment.'); return; }
+    showSuccessToast('Appointment cancelled.');
+    await refresh();
+  }
 });
 
 document.querySelector('#schedule-form').addEventListener('submit', async (event) => {

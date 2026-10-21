@@ -882,7 +882,10 @@ function renderWaitingQueue() {
           ? `<button type="button" data-queue-status="${entry.id}" data-queue-next-status="completed">Complete consultation</button>` : ''));
     return `<article class="card-rich waiting-queue-card"><div class="queue-main"><strong>#${index + 1} · ${escapeHtml(patientName)}</strong><p>Arrived ${entry.createdAt ? new Date(entry.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''} · ${services.length ? `<strong>${escapeHtml(services.map((service) => service.name).join(' + '))}</strong> · ` : ''}<span class="queue-status">${escapeHtml(status)}</span>${doctor ? ` · ${escapeHtml(docLabel(doctor))}` : ' · Unassigned doctor'}</p></div><div class="card-actions">${recordButton}${actions}</div></article>`;
   }).join('');
-  host.querySelectorAll('[data-queue-patient]').forEach((button) => button.addEventListener('click', () => renderPatientDetail(button.dataset.queuePatient)));
+  host.querySelectorAll('[data-queue-patient]').forEach((button) => button.addEventListener('click', () => {
+    document.querySelector('.sidebar-item[data-tab="patients"]')?.click();
+    renderPatientDetail(button.dataset.queuePatient);
+  }));
   host.querySelectorAll('[data-queue-claim]').forEach((button) => button.addEventListener('click', async () => {
     const response = await fetch(`/api/queue/${button.dataset.queueClaim}/claim`, { method: 'POST', headers: headers(), body: '{}' });
     const body = await response.json().catch(() => ({}));

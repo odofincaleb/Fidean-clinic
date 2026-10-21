@@ -1739,6 +1739,7 @@ let activationToken = '';
 
 function showActivateView(token) {
   activationToken = token;
+  document.querySelector('#app-loading')?.remove();
   ['super-admin-view', 'register-view', 'tenant-view', 'dashboard', 'patient-dashboard'].forEach(id => {
     const el = document.querySelector(`#${id}`);
     if (el) el.hidden = true;

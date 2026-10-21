@@ -3048,6 +3048,8 @@ window.editMember = function(id) {
   var member = (snapshot.members || []).find(function(m) { return m.id === id; });
   if (!member) return;
   var form = document.querySelector('#member-form');
+  var emailEl = form.querySelector('[name="email"]');
+  if (emailEl) emailEl.value = member.email || '';
   var nameEl = form.querySelector('[name="displayName"]');
   if (nameEl) nameEl.value = member.displayName || '';
   var phoneEl = form.querySelector('[name="phone"]');
@@ -3055,7 +3057,11 @@ window.editMember = function(id) {
   var roleEl = form.querySelector('[name="role"]');
   if (roleEl) roleEl.value = member.role || '';
   var specEl = form.querySelector('[name="specialization"]');
-  if (specEl && member.specialization) specEl.value = member.specialization;
+  if (specEl) specEl.value = member.specialization || '';
+  var qualificationsEl = form.querySelector('[name="qualifications"]');
+  if (qualificationsEl) qualificationsEl.value = member.qualifications || '';
+  var licenseEl = form.querySelector('[name="licenseNumber"]');
+  if (licenseEl) licenseEl.value = member.licenseNumber || '';
   var tagEl = form.querySelector('[name="specialistTag"]');
   if (tagEl) tagEl.value = member.specialistTag || '';
   var addSel = form.querySelector('[name="additionalRoles"]');

@@ -1380,6 +1380,8 @@ function renderPatientPortal() {
   patientDashboard.hidden = false;
   dashboard.hidden = true;
   if (logout) logout.hidden = false;
+  const portalClinicName = document.querySelector('#patient-portal-clinic-name');
+  if (portalClinicName) portalClinicName.textContent = patientSummary.tenant?.name || patientSummary.settings?.clinicName || 'Patient Portal';
   const counts = patientSummary.counts || {};
   document.querySelector('#patient-stats').innerHTML = [
     card('Patient', `${patientSummary.patient?.firstName || ''} ${patientSummary.patient?.lastName || ''}`),

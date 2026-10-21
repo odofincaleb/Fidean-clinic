@@ -43,6 +43,13 @@ export interface QueueEntryInput {
   arrivedAt?: string;
 }
 
+export interface QueueEntryUpdate {
+  patientId?: string;
+  serviceIds?: string[];
+  preferredDoctorMemberId?: string;
+  priority?: number;
+}
+
 export interface QueueListFilters {
   branchId?: string;
   status?: QueueEntry['status'];
@@ -301,6 +308,7 @@ export interface ClinicRepository {
   createQueueEntry(input: QueueEntryInput): Promise<QueueEntry>;
   listQueueEntries(tenantId: string, filters?: QueueListFilters): Promise<QueueEntry[]>;
   getQueueEntry(queueEntryId: string): Promise<QueueEntry | undefined>;
+  updateQueueEntry(queueEntryId: string, patch: QueueEntryUpdate): Promise<QueueEntry>;
   claimQueueEntry(queueEntryId: string, doctorMemberId: string): Promise<QueueEntry>;
   transitionQueueEntry(queueEntryId: string, status: QueueEntry['status'], consultationId?: string): Promise<QueueEntry>;
 

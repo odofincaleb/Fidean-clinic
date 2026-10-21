@@ -60,6 +60,7 @@ import type {
   ReferralInput,
   ServiceInput,
   StaffMessageInput,
+  QueueEntryUpdate,
   TenantInput,
 } from './ClinicRepository.js';
 import { seedCelonDemo } from './seedCelon.js';
@@ -856,6 +857,17 @@ export class PostgresClinicRepository implements ClinicRepository {
   async getQueueEntry(queueEntryId: string): Promise<QueueEntry | undefined> {
     const result = await this.pool.query('SELECT * FROM queue_entries WHERE id = $1', [queueEntryId]);
     return result.rows[0] ? mapQueueEntry(result.rows[0]) : undefined;
+  }
+
+  async updateQueueEntry(queueEntryId: string, patch: QueueEntryUpdate): Promise<QueueEntry> {
+    const entry = await this.getQueueEntry(queueEntryId);
+    if (!entry) throw notFound('QUEUE_ENTRY_NOT_FOUND');
+    if (!['waiting', 'called'].includes(entry.status)) throw httpError(`QUEUE_ENTRY_NOT_EDITABLE:${entry.status}`, 409);
+    const patientId = patch.patientId ?? entry.patientId;
+    const serviceIds = patch.serviceIds ?? entry.serviceIds ?? (entry.serviceId ? [entry.serviceId] : []);
+    if (!serviceIds.length) throw httpError('SERVICE_REQUIRED', 400);
+    const result = await this.pool.query('UPDATE queue_entries SET patient_id=$2, service_id=$3, service_ids=$4, preferred_doctor_member_id=$5, priority=$6 WHERE id=$1 RETURNING *', [queueEntryId, patientId, serviceIds[0], serviceIds, patch.preferredDoctorMemberId ?? entry.preferredDoctorMemberId ?? null, patch.priority ?? entry.priority]);
+    return mapQueueEntry(result.rows[0]);
   }
 
   async claimQueueEntry(queueEntryId: string, doctorMemberId: string): Promise<QueueEntry> {

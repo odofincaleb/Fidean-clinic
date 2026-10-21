@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fidean-clinic-shell-v77';
+const CACHE_NAME = 'fidean-clinic-shell-v78';
 const SHELL = ['/', '/index.html', '/app.js', '/style.css', '/offline-db.js', '/offline-sync.js', '/api-base.js', '/specialist-charts.js'];
 
 self.addEventListener('install', (event) => {

@@ -61,6 +61,7 @@ import type {
   ReferralInput,
   ServiceInput,
   StaffMessageInput,
+  QueueEntryUpdate,
   TenantInput,
 } from './ClinicRepository.js';
 import { seedCelonDemo } from './seedCelon.js';
@@ -372,6 +373,18 @@ export class MemoryClinicRepository implements ClinicRepository {
   }
 
   async getQueueEntry(queueEntryId: string): Promise<QueueEntry | undefined> { return this.queueEntries.get(queueEntryId); }
+
+  async updateQueueEntry(queueEntryId: string, patch: QueueEntryUpdate): Promise<QueueEntry> {
+    const entry = requireEntity(this.queueEntries.get(queueEntryId), 'QUEUE_ENTRY_NOT_FOUND');
+    if (!['waiting', 'called'].includes(entry.status)) throw httpError(`QUEUE_ENTRY_NOT_EDITABLE:${entry.status}`, 409);
+    const next = { ...entry };
+    if (patch.patientId) next.patientId = patch.patientId;
+    if (patch.serviceIds) { if (!patch.serviceIds.length) throw httpError('SERVICE_REQUIRED', 400); next.serviceIds = patch.serviceIds; next.serviceId = patch.serviceIds[0]; }
+    if (patch.preferredDoctorMemberId !== undefined) next.preferredDoctorMemberId = patch.preferredDoctorMemberId || undefined;
+    if (patch.priority !== undefined) next.priority = patch.priority;
+    this.queueEntries.set(queueEntryId, next);
+    return next;
+  }
 
   async claimQueueEntry(queueEntryId: string, doctorMemberId: string): Promise<QueueEntry> {
     const entry = requireEntity(this.queueEntries.get(queueEntryId), 'QUEUE_ENTRY_NOT_FOUND');

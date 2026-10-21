@@ -880,11 +880,33 @@ function renderWaitingQueue() {
         ? `<button type="button" data-queue-status="${entry.id}" data-queue-next-status="in_progress">Start consultation</button>`
         : (entry.status === 'in_progress' && entry.assignedDoctorMemberId === currentMemberId
           ? `<button type="button" data-queue-status="${entry.id}" data-queue-next-status="completed">Complete consultation</button>` : ''));
-    return `<article class="card-rich waiting-queue-card"><div class="queue-main"><strong>#${index + 1} · ${escapeHtml(patientName)}</strong><p>Arrived ${entry.createdAt ? new Date(entry.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''} · ${services.length ? `<strong>${escapeHtml(services.map((service) => service.name).join(' + '))}</strong> · ` : ''}<span class="queue-status">${escapeHtml(status)}</span>${doctor ? ` · ${escapeHtml(docLabel(doctor))}` : ' · Unassigned doctor'}</p></div><div class="card-actions">${recordButton}${actions}</div></article>`;
+    const queueCrud = ['waiting', 'called'].includes(entry.status) ? `<button type="button" class="secondary-action" data-queue-edit="${entry.id}">Edit</button><button type="button" class="delete-btn" data-queue-cancel="${entry.id}">Delete</button>` : '';
+    return `<article class="card-rich waiting-queue-card"><div class="queue-main"><strong>#${index + 1} · ${escapeHtml(patientName)}</strong><p>Arrived ${entry.createdAt ? new Date(entry.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''} · ${services.length ? `<strong>${escapeHtml(services.map((service) => service.name).join(' + '))}</strong> · ` : ''}<span class="queue-status">${escapeHtml(status)}</span>${doctor ? ` · ${escapeHtml(docLabel(doctor))}` : ' · Unassigned doctor'}</p></div><div class="card-actions">${recordButton}${actions}${queueCrud}</div></article>`;
   }).join('');
   host.querySelectorAll('[data-queue-patient]').forEach((button) => button.addEventListener('click', () => {
     document.querySelector('.sidebar-item[data-tab="patients"]')?.click();
     renderPatientDetail(button.dataset.queuePatient);
+  }));
+  host.querySelectorAll('[data-queue-edit]').forEach((button) => button.addEventListener('click', async () => {
+    const entry = waitingQueue.find((item) => item.id === button.dataset.queueEdit);
+    if (!entry) return;
+    const value = prompt('Queue priority (0–100):', String(entry.priority ?? 0));
+    if (value === null) return;
+    const priority = Number(value);
+    if (!Number.isInteger(priority) || priority < 0 || priority > 100) { showErrorToast('Priority must be a whole number from 0 to 100.'); return; }
+    const response = await fetch(`/api/queue/${entry.id}`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ priority }) });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) { showErrorToast(body.error || 'Unable to update queue entry.'); return; }
+    showSuccessToast('Queue entry updated.');
+    await loadWaitingQueue();
+  }));
+  host.querySelectorAll('[data-queue-cancel]').forEach((button) => button.addEventListener('click', async () => {
+    if (!confirm('Delete this queue entry? It will be marked cancelled and kept in history.')) return;
+    const response = await fetch(`/api/queue/${button.dataset.queueCancel}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'cancelled' }) });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) { showErrorToast(body.error || 'Unable to delete queue entry.'); return; }
+    showSuccessToast('Queue entry cancelled.');
+    await loadWaitingQueue();
   }));
   host.querySelectorAll('[data-queue-claim]').forEach((button) => button.addEventListener('click', async () => {
     const response = await fetch(`/api/queue/${button.dataset.queueClaim}/claim`, { method: 'POST', headers: headers(), body: '{}' });

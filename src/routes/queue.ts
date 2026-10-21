@@ -40,6 +40,18 @@ export function registerQueueRoutes(app: FastifyInstance, repo: ClinicRepository
     return { ok: true, queueEntry: await repo.claimQueueEntry(entry.id, auth.member.id) };
   });
 
+  app.patch('/api/queue/:queueEntryId', async (request) => {
+    const auth = await requireAuth(request, repo);
+    assertCan(auth.member, 'create_appointment');
+    const params = z.object({ queueEntryId: z.string() }).parse(request.params);
+    const body = z.object({ patientId: z.string().optional(), serviceIds: z.array(z.string()).min(1).optional(), preferredDoctorMemberId: z.string().optional(), priority: z.number().int().min(0).max(100).optional() }).parse(request.body);
+    const entry = await repo.getQueueEntry(params.queueEntryId);
+    if (!entry) throw httpError('QUEUE_ENTRY_NOT_FOUND', 404);
+    if (entry.tenantId !== auth.tenantId) throw httpError('FORBIDDEN', 403);
+    assertBranchAccess(auth.member, entry.branchId);
+    return { ok: true, queueEntry: await repo.updateQueueEntry(params.queueEntryId, body) };
+  });
+
   app.patch('/api/queue/:queueEntryId/status', async (request) => {
     const auth = await requireAuth(request, repo);
     assertCan(auth.member, 'write_encounter');

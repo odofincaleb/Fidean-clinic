@@ -3078,7 +3078,9 @@ document.querySelector('#staff-reset-pw')?.addEventListener('click', async funct
   if (!id || !confirm('Reset password for this staff? A new temporary password will be set.')) return;
   var pw = prompt('Enter new temporary password (min 8 chars):', 'temp1234');
   if (!pw || pw.length < 8) { alert('Password must be at least 8 characters'); return; }
-  await fetch('/api/staff/' + id + '/update', { method: 'POST', headers: headers(), body: JSON.stringify({ password: pw }) });
+  const response = await fetch('/api/staff/' + id + '/update', { method: 'POST', headers: headers(), body: JSON.stringify({ password: pw }) });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.ok) { alert('❌ Password reset failed: ' + (result.error || 'Unknown error')); return; }
   alert('Password reset successfully');
   document.querySelector('#member-form').reset();
   document.querySelector('#staff-submit-btn').textContent = 'Create Staff';

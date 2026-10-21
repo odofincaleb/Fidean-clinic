@@ -213,11 +213,22 @@ export function registerAuthRoutes(app: FastifyInstance, repo: ClinicRepository)
     if (member.id === auth.member.id && member.role === 'owner' && patch.role && patch.role !== 'owner') {
       throw httpError('CANNOT_DEMOTE_OWNER', 403);
     }
-    // If password provided, hash and update the user record
+    // If password provided, ensure the membership has a linked login user, then hash and update it.
     if (patch.password) {
-      const bcrypt = await import('bcryptjs').then(m => m.default);
       const passwordHash = await bcrypt.hash(patch.password, 10);
-      await repo.updateUserPassword(member.userId, passwordHash);
+      let userId = member.userId;
+      if (!userId) {
+        const existingUser = await repo.findUserByEmail(member.email);
+        if (existingUser) {
+          userId = existingUser.id;
+        } else {
+          const user = await repo.createUser({ email: member.email, passwordHash, displayName: member.displayName });
+          userId = user.id;
+        }
+        await repo.linkUserToMembership(member.id, userId);
+      }
+      await repo.updateUserPassword(userId, passwordHash);
+      await repo.updateMember(member.id, { status: 'active' });
     }
     const { password, ...memberPatch } = patch;
     return { ok: true, member: await repo.updateMember(p.id, memberPatch) };

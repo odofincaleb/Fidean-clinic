@@ -101,6 +101,31 @@ describe('JWT auth flow', () => {
     await app.close();
   });
 
+  it('staff password reset creates and links a missing user account', async () => {
+    const repo = new MemoryClinicRepository();
+    const app = buildServer({ repository: repo });
+    const registered = (await registerClinic(app, 'staff-password-clinic')).json();
+    const invited = (await app.inject({
+      method: 'POST',
+      url: `/api/tenants/${registered.tenant.id}/invite`,
+      headers: { authorization: `Bearer ${registered.token}` },
+      payload: { email: 'unlinked-staff@example.com', role: 'receptionist' },
+    })).json();
+    expect(invited.member.userId).toBeUndefined();
+
+    const reset = await app.inject({
+      method: 'POST',
+      url: `/api/staff/${invited.member.id}/update`,
+      headers: { authorization: `Bearer ${registered.token}` },
+      payload: { password: 'NewStaffPass123' },
+    });
+    expect(reset.statusCode).toBe(200);
+    expect(reset.json().ok).toBe(true);
+    const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'unlinked-staff@example.com', password: 'NewStaffPass123' } });
+    expect(login.statusCode).toBe(200);
+    await app.close();
+  });
+
   it('JWT with expired/invalid token returns 401', async () => {
     const repo = new MemoryClinicRepository();
     const app = buildServer({ repository: repo });

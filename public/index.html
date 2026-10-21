@@ -595,11 +595,11 @@
           <input name="bloodPressure" placeholder="BP" />
           <label>Temp (°C) <input name="temperatureC" type="number" step="0.1" placeholder="e.g. 37.2" /></label>
           <fieldset class="consult-prescription-box">
-            <legend>Prescription (optional)</legend>
-            <p class="hint">Prescribe during this consultation. Leave medication blank if no prescription is needed.</p>
-            <input name="consultMedication" id="consult-medication" placeholder="Search or enter medication" autocomplete="off" />
+            <legend>Prescription / procedure item order (optional)</legend>
+            <p class="hint">Order a medicine, surgical item, or consumable during this consultation. Pharmacy will receive it after you save.</p>
+            <input name="consultMedication" id="consult-medication" placeholder="Search medicine, syringe, cotton wool, suture..." autocomplete="off" />
             <div id="consult-rx-results" class="prescription-inv-results" hidden></div>
-            <div class="form-grid-2"><input name="consultDosage" placeholder="Dosage" /><input name="consultFrequency" placeholder="Frequency" /><input name="consultDuration" placeholder="Duration" /><input name="consultInstructions" placeholder="Instructions" /></div>
+            <div class="form-grid-2"><input name="consultDosage" placeholder="Dosage / specification" /><input name="consultFrequency" placeholder="Frequency / use" /><input name="consultDuration" placeholder="Duration" /><input name="consultQuantity" type="number" min="1" value="1" placeholder="Quantity" /><input name="consultInstructions" placeholder="Instructions" /></div>
             <input type="hidden" name="consultInventoryItemId" id="consult-inventory-item-id" value="" />
           </fieldset>
         </form>
@@ -1156,7 +1156,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=patient-portal-tenant-branding-v01" type="module"></script>
+  <script src="/app.js?v=consultation-pharmacy-handoff-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

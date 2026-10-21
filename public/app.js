@@ -2325,6 +2325,7 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
     dosage: data.consultDosage || undefined,
     frequency: data.consultFrequency || undefined,
     duration: data.consultDuration || undefined,
+    quantity: data.consultQuantity ? Number(data.consultQuantity) : 1,
     instructions: data.consultInstructions || undefined,
     inventoryItemId: data.consultInventoryItemId || undefined,
   };
@@ -2349,8 +2350,13 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
     let successMessage = 'Consultation saved.';
     if (consultationPrescription.medication && encounterId) {
       const rxResponse = await fetch('/api/prescriptions', { method: 'POST', headers: headers(), body: JSON.stringify({ tenantId, encounterId, patientId, notes: consultationPrescription.instructions, items: [{ ...consultationPrescription }] }) });
+      const rxBody = await rxResponse.json().catch(() => ({}));
       if (!rxResponse.ok) showErrorToast('Consultation saved, but the prescription could not be saved.');
-      else successMessage = 'Consultation and prescription saved.';
+      else {
+        const issueResponse = await fetch(`/api/prescriptions/${rxBody.prescription?.id}/issue`, { method: 'POST', headers: headers(), body: '{}' });
+        if (!issueResponse.ok) showErrorToast('Consultation saved, but the prescription could not be issued to Pharmacy.');
+        else successMessage = 'Consultation and prescription sent to Pharmacy.';
+      }
     }
     if (activeQueueEntryId && encounterId) {
       await fetch(`/api/queue/${activeQueueEntryId}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'in_progress', consultationId: result.body.encounter.id }) });

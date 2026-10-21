@@ -456,7 +456,7 @@ app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POS
     }
     const input = patientInput.parse(request.body);
     assertSameTenant(auth.tenantId, input.tenantId);
-    const patient = await repo.createPatient(input as PatientInput);
+    const patient = await repo.createPatient({ ...input, phone: input.phone ?? '' } as PatientInput);
     await audit(repo, { tenantId: auth.tenantId, ...staffAudit(auth.member.id), action: 'patient_create', objectType: 'patient', objectId: patient.id });
     return reply.code(201).send({ ok: true, patient });
   });

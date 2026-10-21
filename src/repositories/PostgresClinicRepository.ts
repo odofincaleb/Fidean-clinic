@@ -675,7 +675,7 @@ export class PostgresClinicRepository implements ClinicRepository {
     const result = await this.pool.query(
       `INSERT INTO patients (tenant_id, branch_id, patient_code, clinic_patient_id, first_name, last_name, phone, email, alt_phone, dob, gender, blood_group, address, city, state, medical_history)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *`,
-      [input.tenantId, input.branchId ?? null, `PAT-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, input.clinicPatientId ?? null, input.firstName, input.lastName ?? null, input.phone, input.email?.toLowerCase() ?? null, input.altPhone ?? null, input.dob ?? null, input.gender ?? null, input.bloodGroup ?? null, input.address ?? null, input.city ?? null, input.state ?? null, input.medicalHistory ?? null],
+      [input.tenantId, input.branchId ?? null, `PAT-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, input.clinicPatientId ?? null, input.firstName, input.lastName ?? null, input.phone ?? '', input.email?.toLowerCase() ?? null, input.altPhone ?? null, input.dob ?? null, input.gender ?? null, input.bloodGroup ?? null, input.address ?? null, input.city ?? null, input.state ?? null, input.medicalHistory ?? null],
     );
     return mapPatient(result.rows[0]);
   }

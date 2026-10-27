@@ -66,7 +66,7 @@ const ROLE_PERMS = {
   receptionist: ['create_appointment','view_patients'],
   nurse:   ['view_patients','write_encounter','send_staff_messages','dispense'],
   accountant: ['view_billing','manage_billing','manage_services','view_reports','view_ledger'],
-  store_manager: ['manage_inventory','dispense','send_staff_messages'],
+  store_manager: ['manage_inventory','dispense','send_staff_messages','view_patients','view_reports'],
   pharmacist: ['view_patients','view_billing','manage_billing','manage_inventory','dispense','send_staff_messages','view_ledger'],
   viewer:  ['view_patients','view_reports'],
 };
@@ -129,6 +129,37 @@ function applyRBAC(force) {
   if (audTab) audTab.hidden = !can('view_audit_logs');
   const broadcastCard = document.querySelector('#broadcast-card');
   if (broadcastCard) broadcastCard.hidden = !can('manage_broadcast');
+
+  // Keep the sidebar aligned with backend RBAC. Previously only a subset of
+  // admin tabs were gated, so roles such as Store Manager saw inaccessible
+  // Billing/clinical tabs even though the API correctly rejected them.
+  const tabPermissions = {
+    calendar: 'create_appointment',
+    appointments: 'create_appointment',
+    patients: 'view_patients',
+    'add-patient': 'view_patients',
+    branches: 'manage_branches',
+    staff: 'manage_staff',
+    services: 'manage_services',
+    schedules: 'manage_appointments',
+    encounters: 'write_encounter',
+    prescriptions: 'manage_prescriptions',
+    pharmacy: 'dispense',
+    documents: 'write_encounter',
+    billing: 'view_billing',
+    'patient-portal': 'view_patients',
+    notifications: 'manage_appointments',
+    inventory: 'manage_inventory',
+    reports: 'view_reports',
+    messaging: 'send_staff_messages',
+    'audit-logs': 'view_audit_logs',
+    ledger: 'view_ledger',
+    settings: 'manage_settings',
+  };
+  Object.entries(tabPermissions).forEach(([tab, perm]) => {
+    const el = document.querySelector(`.sidebar-item[data-tab="${tab}"]`);
+    if (el) el.hidden = !can(perm);
+  });
 }
 
 function headers() {
@@ -1085,9 +1116,11 @@ function render() {
     return `<article class="card-rich"><h3>${item.items?.[0]?.medication || 'Prescription'}</h3><p class="card-meta">${item.status === 'issued' ? 'issued' : item.status}${item.items?.[0]?.inventoryItemId ? ' · <span class="badge badge-active">inventory</span>' : ''}${item.items?.[0]?.dosage ? ' · ' + item.items[0].dosage : ''}${patient ? ' · ' + patient.firstName + (patient.lastName || '') : ''}${dateStr ? ' · ' + dateStr : ''}</p>${item.status === 'draft' && canManagePrescriptions ? '<button data-issue="' + item.id + '">Issue prescription</button>' : ''}</article>`;
   }).join('');
   document.querySelector('#invoice-list').innerHTML = (snapshot.invoices || []).map((item) => {
+    const patient = (snapshot.patients || []).find(p => p.id === item.patientId);
+    const patientName = patient ? `${patient.firstName || ''} ${patient.lastName || ''}`.trim() : 'Patient not linked';
     const balance = item.balanceKobo ?? Math.max((item.totalKobo || 0) - (item.amountPaidKobo || 0), 0);
     const canPay = item.status !== 'draft' && balance > 0;
-    return `<article class="card-rich"><h3>${item.invoiceNumber}</h3><p class="card-meta"><span class="badge badge-${item.status}">${item.status}</span> · ₦${item.totalKobo.toLocaleString()}${item.hmoCoverageKobo ? ' · HMO covers ₦' + Math.round(item.hmoCoverageKobo).toLocaleString() : ''} · paid ₦${item.amountPaidKobo.toLocaleString()} · balance ₦${balance.toLocaleString()}</p><div class="card-actions">${item.status === 'draft' && canManageBilling ? '<button data-issue-invoice="' + item.id + '">Issue invoice</button>' : ''}${item.status !== 'draft' && canManageBilling ? '<button data-pay="' + item.id + '">Record payment</button>' : ''}${item.status !== 'void' && item.status !== 'paid' && canManageBilling ? '<button data-hmo-invoice="' + item.id + '">Apply HMO</button>' : ''}${canPay && canViewBilling ? '<button data-paystack="' + item.id + '" class="paystack-btn">Pay with Paystack</button>' : ''}${item.status !== 'draft' ? '<button data-print-invoice="' + item.id + '">🖨️ Print</button>' : ''}</div></article>`;
+    return `<article class="card-rich"><h3>${item.invoiceNumber}</h3><p class="card-meta"><strong>${escapeHtml(patientName)}</strong> · <span class="badge badge-${item.status}">${item.status}</span> · ₦${item.totalKobo.toLocaleString()}${item.hmoCoverageKobo ? ' · HMO covers ₦' + Math.round(item.hmoCoverageKobo).toLocaleString() : ''} · paid ₦${item.amountPaidKobo.toLocaleString()} · balance ₦${balance.toLocaleString()}</p><div class="card-actions">${item.status === 'draft' && canManageBilling ? '<button data-issue-invoice="' + item.id + '">Issue invoice</button>' : ''}${item.status !== 'draft' && canManageBilling ? '<button data-pay="' + item.id + '">Record payment</button>' : ''}${item.status !== 'void' && item.status !== 'paid' && canManageBilling ? '<button data-hmo-invoice="' + item.id + '">Apply HMO</button>' : ''}${canPay && canViewBilling ? '<button data-paystack="' + item.id + '" class="paystack-btn">Pay with Paystack</button>' : ''}${item.status !== 'draft' ? '<button data-print-invoice="' + item.id + '">🖨️ Print</button>' : ''}</div></article>`;
   }).join('');
   document.querySelector('#document-list').innerHTML = (snapshot.patientDocuments || []).map((item) =>
     `<article><h3>${item.title}</h3><p>${item.documentType}</p><small>${item.fileUrl || 'No file URL'}</small></article>`

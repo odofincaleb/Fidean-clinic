@@ -1156,7 +1156,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=staff-edit-prefill-v01" type="module"></script>
+  <script src="/app.js?v=store-manager-rbac-hmo-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>
@@ -1172,6 +1172,7 @@
 <div id="pay-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Record Payment</h3>
+    <div id="pay-modal-invoice" class="card-meta"></div>
     <label>Amount (₦) <input type="number" id="pay-modal-amount" min="1" value="0" /></label>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
       <button id="pay-modal-cancel" style="background:transparent;color:var(--primary)" onclick="this.closest('.modal-overlay').style.cssText='display:none!important'">Cancel</button>

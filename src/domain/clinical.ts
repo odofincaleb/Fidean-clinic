@@ -28,10 +28,12 @@ export function deriveInvoiceStatus(input: {
   issuedAt?: string;
   amountPaidKobo: number;
   totalKobo: number;
+  hmoCoverageKobo?: number;
 }): Invoice['status'] {
   if (input.voided) return 'void';
   if (!input.issuedAt) return 'draft';
-  if (input.amountPaidKobo === input.totalKobo) return 'paid';
+  const settledKobo = input.amountPaidKobo + (input.hmoCoverageKobo || 0);
+  if (settledKobo >= input.totalKobo) return 'paid';
   if (input.amountPaidKobo > 0) return 'part_paid';
   return 'issued';
 }
@@ -47,6 +49,7 @@ export function finalizeInvoiceFields(input: {
   discountKobo?: number;
   taxKobo?: number;
   amountPaidKobo?: number;
+  hmoCoverageKobo?: number;
   issuedAt?: string;
   voided?: boolean;
 }): Pick<Invoice, 'subtotalKobo' | 'discountKobo' | 'taxKobo' | 'totalKobo' | 'amountPaidKobo' | 'status' | 'balanceKobo'> {
@@ -62,7 +65,8 @@ export function finalizeInvoiceFields(input: {
     taxKobo,
     totalKobo,
     amountPaidKobo,
-    status: deriveInvoiceStatus({ voided: input.voided, issuedAt: input.issuedAt, amountPaidKobo, totalKobo }),
+    hmoCoverageKobo: input.hmoCoverageKobo ?? 0,
+    status: deriveInvoiceStatus({ voided: input.voided, issuedAt: input.issuedAt, amountPaidKobo, totalKobo, hmoCoverageKobo: input.hmoCoverageKobo }),
   });
 }
 
@@ -70,17 +74,29 @@ export function applyInvoicePayment(invoice: Invoice, amountKobo: number): Invoi
   if (amountKobo <= 0) throw httpError('INVALID_PAYMENT_AMOUNT', 400);
   if (invoice.status === 'void') throw httpError('INVOICE_VOID', 409);
   if (invoice.status === 'draft' || !invoice.issuedAt) throw httpError('INVOICE_NOT_ISSUED', 409);
-  const outstanding = Math.max(invoice.totalKobo - invoice.amountPaidKobo, 0);
+  const outstanding = Math.max(invoice.totalKobo - (invoice.hmoCoverageKobo || 0) - invoice.amountPaidKobo, 0);
   if (amountKobo > outstanding) throw httpError('PAYMENT_EXCEEDS_BALANCE', 409);
   const issuedAt = invoice.issuedAt;
+  const nextAmountPaidKobo = invoice.amountPaidKobo + amountKobo;
   const totals = finalizeInvoiceFields({
     lines: invoice.lines,
     discountKobo: invoice.discountKobo,
     taxKobo: invoice.taxKobo,
-    amountPaidKobo: invoice.amountPaidKobo + amountKobo,
+    amountPaidKobo: nextAmountPaidKobo,
     issuedAt,
   });
-  return withInvoiceBalance({ ...invoice, issuedAt, ...totals });
+  return withInvoiceBalance({
+    ...invoice,
+    issuedAt,
+    ...totals,
+    status: deriveInvoiceStatus({
+      voided: false,
+      issuedAt,
+      amountPaidKobo: nextAmountPaidKobo,
+      totalKobo: invoice.totalKobo,
+      hmoCoverageKobo: invoice.hmoCoverageKobo,
+    }),
+  });
 }
 
 export function toPublicPatientAccount(account: {

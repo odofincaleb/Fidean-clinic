@@ -454,6 +454,8 @@ function renderEncounterHistory(patientId) {
     const doctorName = doctor ? (doctor.displayName || doctor.email || '') : '';
     return `<article class="card-rich card-clickable" data-encounter-id="${item.id}"><h3>${item.reason || 'Consultation'}</h3><p class="card-meta"><span class="badge ${item.status === 'signed' ? 'badge-active' : ''}">${item.status === 'signed' ? 'signed' : 'unsigned'}</span>${doctorName ? ' · <span class="badge badge-active">' + esc(doctorName) + '</span>' : ''} · ${item.diagnosis || "No diagnosis"}${item.bloodPressure ? ' · BP ' + item.bloodPressure : ''}${item.temperatureC ? ' · ' + item.temperatureC + '°C' : ''}${hasSpecialist ? ' · <span class="specialist-badge">Chart</span>' : ''}${hasSpecialist ? ' <span class="dash-finding-note">' + Object.values(item.specialistData.findings).map(function(f){return f.note||''}).filter(Boolean).join('; ') + '</span>' : ''}</p>${item.status !== 'signed' && can('write_encounter') ? '<button data-sign="' + item.id + '">Sign as complete</button>' : item.status === 'signed' ? '<small class="locked-note">🔒 Signed — read-only</small>' : ''}</article>`;
   }).join('') : '<p class="detail-empty">No previous consultations for this patient.</p>';
+  renderPatientReferrals(patientId);
+  renderConsultAppointments(patientId);
 }
 let currentEncounterEditId = '';
 
@@ -1529,7 +1531,14 @@ function render() {
     const fromDoc = snapshot.members.find(m => m.id === item.fromDoctorMemberId);
     const toDoc = snapshot.members.find(m => m.id === item.toDoctorMemberId);
     const pname = patient ? `${patient.firstName} ${patient.lastName || ''}` : '';
-    return `<article class="card-rich${item.status === 'pending' ? ' msg-unread' : ''}"><h3>${item.referralType === 'inhouse_specialist' ? 'In-house specialist referral' : 'External clinic referral'}</h3><p class="card-meta">${item.status} · ${item.reason || ''}${pname ? ' · ' + pname : ''}</p><small style="color:var(--text-quaternary)">${fromDoc ? 'From: ' + (fromDoc.displayName || fromDoc.email) : ''} ${toDoc ? '→ To: ' + (toDoc.displayName || toDoc.email) : ''}${item.externalClinicName ? '→ ' + item.externalClinicName : ''}</small><p style="font-size:.78rem;color:var(--text-secondary)">${safeText(item.notes)}</p>${item.status === 'pending' && can('manage_referrals') ? '<div class="notif-actions"><button class="btn-outline-success btn-sm" data-ref-accept="' + item.id + '">Accept</button><button class="btn-outline-danger btn-sm" data-ref-cancel="' + item.id + '">Cancel</button></div>' : ''}</article>`;
+    const title = item.referralType === 'external_clinic' ? 'External clinic referral' : (item.toRole ? `Internal referral → ${item.toRole}` : 'Internal referral');
+    const completionLine = item.status === 'completed' ? `<p style="font-size:.78rem;color:var(--text-secondary)">✅ Completed${item.completionNote ? ': ' + escapeHtml(item.completionNote) : ''}${toDoc ? ' · by ' + (toDoc.displayName || toDoc.email) : ''}</p>` : '';
+    let actions = '';
+    if (can('manage_referrals')) {
+      if (item.status === 'pending') actions = `<button class="btn-outline-success btn-sm" data-ref-accept="${item.id}">Accept</button><button class="btn-outline-danger btn-sm" data-ref-cancel="${item.id}">Cancel</button>`;
+      else if (item.status === 'accepted') actions = `<button class="btn-outline btn-sm" data-ref-complete="${item.id}">Complete</button>`;
+    }
+    return `<article class="card-rich${item.status === 'pending' ? ' msg-unread' : ''}"><h3>${title}</h3><p class="card-meta"><span class="badge badge-${item.status}">${item.status}</span> · ${item.reason || ''}${pname ? ' · ' + pname : ''}</p><small style="color:var(--text-quaternary)">${fromDoc ? 'From: ' + (fromDoc.displayName || fromDoc.email) : ''} ${toDoc ? '→ To: ' + (toDoc.displayName || toDoc.email) : ''}${item.externalClinicName ? '→ ' + item.externalClinicName : ''}</small><p style="font-size:.78rem;color:var(--text-secondary)">${safeText(item.notes)}</p>${completionLine}${actions ? `<div class="notif-actions">${actions}</div>` : ''}</article>`;
   }).join('') || '';
   // Staff messaging
   document.querySelector('#staff-message-list').innerHTML = (staffMessages || []).map((item) => {
@@ -1606,7 +1615,14 @@ function render() {
     const fromDoc = snapshot.members.find(m => m.id === item.fromDoctorMemberId);
     const toDoc = snapshot.members.find(m => m.id === item.toDoctorMemberId);
     const pname = patient ? `${patient.firstName} ${patient.lastName || ''}` : '';
-    return `<article class="card-rich${item.status === 'pending' ? ' msg-unread' : ''}"><h3>${item.referralType === 'inhouse_specialist' ? 'In-house specialist' : 'External clinic'}</h3><p class="card-meta">${item.status} · ${item.reason || ''}${pname ? ' · ' + pname : ''}</p><small style="color:var(--text-quaternary)">${fromDoc ? 'From: ' + (fromDoc.displayName || fromDoc.email) : ''} ${toDoc ? '→ To: ' + (toDoc.displayName || toDoc.email) : ''}${item.externalClinicName ? '→ ' + item.externalClinicName : ''}</small>${item.status === 'pending' && can('manage_referrals') ? '<div class="notif-actions"><button class="btn-outline-success btn-sm" data-ref-accept="' + item.id + '">Accept</button><button class="btn-outline-danger btn-sm" data-ref-cancel="' + item.id + '">Cancel</button></div>' : ''}</article>`;
+    const title = item.referralType === 'external_clinic' ? 'External clinic referral' : (item.toRole ? `Internal referral → ${item.toRole}` : 'Internal referral');
+    const completionLine = item.status === 'completed' ? `<p style="font-size:.78rem;color:var(--text-secondary)">✅ Completed${item.completionNote ? ': ' + escapeHtml(item.completionNote) : ''}${toDoc ? ' · by ' + (toDoc.displayName || toDoc.email) : ''}</p>` : '';
+    let actions = '';
+    if (can('manage_referrals')) {
+      if (item.status === 'pending') actions = `<button class="btn-outline-success btn-sm" data-ref-accept="${item.id}">Accept</button><button class="btn-outline-danger btn-sm" data-ref-cancel="${item.id}">Cancel</button>`;
+      else if (item.status === 'accepted') actions = `<button class="btn-outline btn-sm" data-ref-complete="${item.id}">Complete</button>`;
+    }
+    return `<article class="card-rich${item.status === 'pending' ? ' msg-unread' : ''}"><h3>${title}</h3><p class="card-meta"><span class="badge badge-${item.status}">${item.status}</span> · ${item.reason || ''}${pname ? ' · ' + pname : ''}</p><small style="color:var(--text-quaternary)">${fromDoc ? 'From: ' + (fromDoc.displayName || fromDoc.email) : ''} ${toDoc ? '→ To: ' + (toDoc.displayName || toDoc.email) : ''}${item.externalClinicName ? '→ ' + item.externalClinicName : ''}</small><p style="font-size:.78rem;color:var(--text-secondary)">${safeText(item.notes)}</p>${completionLine}${actions ? `<div class="notif-actions">${actions}</div>` : ''}</article>`;
   }).join('') || '';
   document.querySelector('#audit-list').innerHTML = (auditLogs.length ? auditLogs : snapshot.auditLogs || []).map((item) =>
     `<article><h3>${item.action}</h3><p>${item.actorType || 'unknown'} · member ${item.actorMemberId || '-'} · patient ${item.actorPatientAccountId || '-'}</p><p>${item.objectType || ''} ${item.objectId || ''}</p><small>${item.createdAt}</small></article>`
@@ -2767,13 +2783,51 @@ document.querySelector('#consult-complete-btn')?.addEventListener('click', () =>
   saveConsultation(document.querySelector('#encounter-form'), true);
 });
 
-document.querySelector('#book-next-appointment-btn')?.addEventListener('click', () => {
+document.querySelector('#consult-appointment-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target).entries());
   const patientId = document.querySelector('#encounter-patient-ac .ac-hidden')?.value || '';
   if (!patientId) { showErrorToast('Select a patient before booking their next appointment.'); return; }
-  document.querySelector('.sidebar-item[data-tab="appointments"]')?.click();
-  renderPatientAutocomplete('appointment-patient-ac', 'patientId', patientId);
-  showSuccessToast('Appointment form opened — patient pre-selected.');
+  const branchId = document.querySelector('#encounter-form [name=branchId]')?.value || '';
+  const isDoctorRole = ['doctor','radiologist','therapist','lab_technician'].some((r) => currentRoles.includes(r));
+  const doctorMemberId = isDoctorRole ? currentMemberId : (document.querySelector('#encounter-form [name=doctorMemberId]')?.value || undefined);
+  if (!data.startsAt) { showErrorToast('Choose a date and time for the appointment.'); return; }
+  const msg = document.querySelector('#consult-appointment-msg');
+  const resp = await fetch('/api/appointments', { method: 'POST', headers: headers(), body: JSON.stringify({ tenantId, branchId, patientId, doctorMemberId, serviceName: data.serviceName || undefined, startsAt: new Date(data.startsAt).toISOString() }) });
+  const body = await resp.json().catch(() => ({}));
+  if (!resp.ok) { if (msg) msg.textContent = body.error || 'Could not book appointment.'; showErrorToast(body.error || 'Could not book appointment.'); return; }
+  if (msg) msg.textContent = '';
+  e.target.reset();
+  showSuccessToast('Appointment booked.');
+  await refresh();
+  renderConsultAppointments(patientId);
 });
+
+function renderConsultAppointments(patientId) {
+  const list = document.querySelector('#consult-appointment-list');
+  if (!list) return;
+  if (!patientId) { list.innerHTML = ''; return; }
+  const upcoming = (snapshot.appointments || []).filter(a => a.patientId === patientId && !['cancelled','no_show'].includes(a.status)).sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+  list.innerHTML = upcoming.length ? upcoming.map(a => {
+    const branch = (snapshot.branches || []).find(b => b.id === a.branchId);
+    const doctor = (snapshot.members || []).find(m => m.id === a.doctorMemberId);
+    return `<article class="card-rich appointment-card"><h3>${escapeHtml(a.serviceName || 'Appointment')}</h3><p>${new Date(a.startsAt).toLocaleString()}${branch ? ' · ' + escapeHtml(branch.name) : ''}${doctor ? ' · ' + escapeHtml(doctor.displayName || doctor.email) : ''}</p><p class="card-meta"><span class="badge badge-${a.status}">${a.status}</span></p></article>`;
+  }).join('') : '<p class="detail-empty">No upcoming appointments for this patient.</p>';
+}
+
+function renderPatientReferrals(patientId) {
+  const list = document.querySelector('#patient-referral-history');
+  if (!list) return;
+  if (!patientId) { list.innerHTML = ''; list.hidden = true; return; }
+  const refs = (snapshot.referrals || []).filter(r => r.patientId === patientId);
+  list.hidden = !refs.length;
+  list.innerHTML = refs.length ? refs.map(r => {
+    const toDoc = (snapshot.members || []).find(m => m.id === r.toDoctorMemberId);
+    const who = r.referralType === 'external_clinic' ? (r.externalClinicName || 'External clinic') : (r.toRole || 'Internal');
+    const done = r.status === 'completed' ? ` — ✅ ${r.completionNote || 'done'}` : ` (${r.status})`;
+    return `<article class="card-rich"><h3>Referral → ${escapeHtml(who)}</h3><p class="card-meta">${escapeHtml(r.reason || '')}${done}${toDoc ? ' · ' + escapeHtml(toDoc.displayName || toDoc.email) : ''}</p></article>`;
+  }).join('') : '';
+}
 
 async function saveConsultation(form, complete) {
   const data = formDataWithAc(form);
@@ -3958,10 +4012,10 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('change', (e) => {
   const typeEl = e.target.closest('[name="referralType"]');
   if (!typeEl) return;
-  const doctorField = document.querySelector('#referral-doctor-field');
+  const internalField = document.querySelector('#referral-internal-field');
   const clinicField = document.querySelector('#referral-clinic-field');
-  if (doctorField && clinicField) {
-    doctorField.hidden = typeEl.value !== 'inhouse_specialist';
+  if (internalField && clinicField) {
+    internalField.hidden = typeEl.value !== 'internal';
     clinicField.hidden = typeEl.value !== 'external_clinic';
   }
 });
@@ -4518,14 +4572,30 @@ document.querySelector('#referral-form')?.addEventListener('submit', async (e) =
   e.preventDefault();
   const fd = new FormData(e.target);
   const data = Object.fromEntries(fd.entries());
-  // Get the current encounter being worked on
-  const encSel = document.querySelector('#encounter-form [name="appointmentId"]');
-  // We need an encounter context - get the most recent open encounter for the current patient
-  // For simplicity, attach to the last open encounter
-  const openEnc = (snapshot.encounters || []).filter(enc => enc.status === 'open' && enc.patientId === currentEncounterPatientId).pop();
-  if (openEnc) data.encounterId = openEnc.id;
-  await fetch('/api/referrals', { method: 'POST', headers: headers(), body: JSON.stringify(data) });
+  const patientId = document.querySelector('#encounter-patient-ac .ac-hidden')?.value || '';
+  if (!patientId) { showErrorToast('Select a patient before creating a referral.'); return; }
+  const openEnc = (snapshot.encounters || []).filter(enc => enc.status === 'open' && enc.patientId === patientId).pop();
+  const internal = data.referralType === 'internal';
+  const payload = {
+    tenantId,
+    patientId,
+    encounterId: openEnc?.id,
+    fromDoctorMemberId: currentMemberId || undefined,
+    referralType: data.referralType,
+    toRole: internal ? (data.toRole || undefined) : undefined,
+    toDoctorMemberId: internal ? (data.toDoctorMemberId || undefined) : undefined,
+    externalClinicName: (!internal && data.externalClinicName) ? data.externalClinicName : undefined,
+    externalClinicContact: data.externalClinicContact || undefined,
+    specialty: data.specialty || undefined,
+    reason: data.reason,
+    notes: data.notes || undefined,
+  };
+  const resp = await fetch('/api/referrals', { method: 'POST', headers: headers(), body: JSON.stringify(payload) });
+  const body = await resp.json().catch(() => ({}));
+  if (!resp.ok) { showErrorToast(body.error || 'Could not create referral.'); return; }
   e.target.reset();
+  renderReferralMembers();
+  showSuccessToast('Referral created.');
   await refresh();
 });
 /* ── Inventory internal menu ── */
@@ -4545,6 +4615,7 @@ document.addEventListener('click', async (e) => {
   const adjustId = e.target.closest('[data-inv-adjust]')?.dataset?.invAdjust;
   const refAcceptId = e.target.closest('[data-ref-accept]')?.dataset?.refAccept;
   const refCancelId = e.target.closest('[data-ref-cancel]')?.dataset?.refCancel;
+  const refCompleteId = e.target.closest('[data-ref-complete]')?.dataset?.refComplete;
   if (receiveId || dispenseId || adjustId) {
     const type = receiveId ? 'receive' : dispenseId ? 'dispense' : 'adjust';
     const defaultQty = type === 'adjust' ? '0' : '1';
@@ -4567,6 +4638,13 @@ document.addEventListener('click', async (e) => {
   }
   if (refCancelId) {
     await fetch(`/api/referrals/${refCancelId}`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'cancelled' }) });
+    await refresh();
+  }
+  if (refCompleteId) {
+    const note = prompt('Enter the outcome / note to record back to the patient record:', '');
+    if (note === null) return;
+    await fetch(`/api/referrals/${refCompleteId}`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'completed', completionNote: note }) });
+    showSuccessToast('Referral completed and recorded.');
     await refresh();
   }
   const crReleaseId = e.target.closest('[data-cr-release]')?.dataset?.crRelease;
@@ -4625,14 +4703,26 @@ async function populateStaffSelects() {
       .filter(m => m.status === 'active')
       .map(m => `<option value="${m.id}">${m.displayName || m.email} (${m.role})</option>`).join('');
   }
-  // Referral doctor select
-  const refDocSel = document.querySelector('#referral-form [name="toDoctorMemberId"]');
-  if (refDocSel && snapshot) {
-    refDocSel.innerHTML = '<option value="">Select specialist doctor...</option>' + (snapshot.members || [])
-      .filter(m => isBookableDoc(m) && m.status === 'active')
-      .map(m => `<option value="${m.id}">${docLabel(m)}${m.specialization ? ' (' + m.specialization + ')' : ''}</option>`).join('');
+  // Referral role dropdown: distinct roles among active members
+  const roleSel = document.querySelector('#referral-role-select');
+  if (roleSel && snapshot) {
+    const roles = [...new Set((snapshot.members || []).filter(m => m.status === 'active').map(m => m.role))].sort();
+    roleSel.innerHTML = '<option value="">Select role to attend...</option>' + roles.map(r => `<option value="${r}">${r}</option>`).join('');
   }
+  renderReferralMembers();
 }
+
+function renderReferralMembers() {
+  const memberSel = document.querySelector('#referral-member-select');
+  const roleSel = document.querySelector('#referral-role-select');
+  if (!memberSel || !snapshot) return;
+  const role = roleSel?.value || '';
+  const opts = (snapshot.members || [])
+    .filter(m => m.status === 'active' && (!role || m.role === role || (m.additionalRoles || []).includes(role)))
+    .map(m => `<option value="${m.id}">${m.displayName || m.email} (${m.role}${m.specialistTag ? ' · ' + m.specialistTag : ''})</option>`);
+  memberSel.innerHTML = '<option value="">Select staff member...</option>' + opts.join('');
+}
+document.querySelector('#referral-role-select')?.addEventListener('change', renderReferralMembers);
 // Call from render() after snapshot renders
 // Inject call at end of render()
 /* ── End new handlers ── */

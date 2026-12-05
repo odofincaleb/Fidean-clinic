@@ -14,7 +14,7 @@
   <meta name="twitter:description" content="Appointments, patient records, clinical care, billing, inventory, messaging and patient access in one clinic operations workspace.">
   <link rel="canonical" href="https://clinicapp.ng/">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%233c2dc4'/></svg>" />
-  <link rel="stylesheet" href="/style.css?v=consult-rebuild-v01" />
+  <link rel="stylesheet" href="/style.css?v=consult-referral-v01" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -744,23 +744,34 @@
           <div id="diagram-render-area"></div>
         </div>
         <label class="chart-notes-field">Chart notes / annotation summary <textarea name="chartNotes" form="encounter-form" rows="3" placeholder="Add a short explanation of the chart findings or annotation..."></textarea></label>
-        <button type="button" id="book-next-appointment-btn" class="consult-book-next-btn">📅 Book next appointment for this patient</button>
-        <div class="referral-area" id="encounter-referral-area" hidden>
+        <div id="consult-appointment-box" class="consult-appointment-box">
+          <h4>📅 Book next appointment</h4>
+          <p class="hint">Book the follow-up right here. Patient, branch and doctor are taken from this consultation.</p>
+          <form id="consult-appointment-form" class="form consult-appointment-form">
+            <label>Service / reason <input name="serviceName" placeholder="e.g. Review, Scaling &amp; polishing" /></label>
+            <label>Date &amp; time <input name="startsAt" type="datetime-local" required /></label>
+            <button type="submit">Book appointment</button>
+          </form>
+          <p id="consult-appointment-msg" class="hint"></p>
+          <div id="consult-appointment-list" class="cards"></div>
+        </div>
+        <div class="referral-area" id="encounter-referral-area">
           <h4>Referral / Case Consultation</h4>
           <form id="referral-form" class="form referral-form">
-            <select name="referralType" required>
-              <option value="inhouse_specialist">Refer to in-house specialist</option>
+            <select name="referralType" id="referral-type-select" required>
+              <option value="internal">Refer internally to a role</option>
               <option value="external_clinic">Refer to external clinic</option>
             </select>
-            <div id="referral-doctor-field">
-              <select name="toDoctorMemberId"><option value="">Select specialist doctor...</option></select>
+            <div id="referral-internal-field">
+              <select name="toRole" id="referral-role-select"><option value="">Select role to attend...</option></select>
+              <select name="toDoctorMemberId" id="referral-member-select"><option value="">Select staff member...</option></select>
             </div>
             <div id="referral-clinic-field" hidden>
               <input name="externalClinicName" placeholder="Clinic name" />
               <input name="externalClinicContact" placeholder="Clinic contact" />
             </div>
             <input name="specialty" placeholder="Specialty / reason" />
-            <textarea name="reason" placeholder="Referral reason" rows="2" required></textarea>
+            <textarea name="reason" placeholder="Referral reason / task, e.g. Mould teeth" rows="2" required></textarea>
             <textarea name="notes" placeholder="Additional notes" rows="2"></textarea>
             <button type="submit">Create referral</button>
           </form>
@@ -768,6 +779,7 @@
         <div id="referral-list" class="cards"></div>
         <div id="encounter-history-heading" class="consult-history-heading" hidden>Patient consultation history</div>
         <div id="encounter-list" class="cards" hidden></div>
+        <div id="patient-referral-history" class="cards" hidden></div>
         <div class="consult-actions-row">
           <button type="submit" form="encounter-form" class="consultation-save-button">💾 Save Consultation</button>
           <button type="button" class="consultation-complete-button" id="consult-complete-btn">✔ Complete Consultation</button>
@@ -1305,7 +1317,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=consult-rebuild-v01" type="module"></script>
+  <script src="/app.js?v=consult-referral-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

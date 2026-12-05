@@ -63,6 +63,7 @@ import type {
   PrescriptionInput,
   PrescriptionPatch,
   ReferralInput,
+  ReferralPatch,
   ServiceInput,
   StaffMessageInput,
   QueueEntryUpdate,
@@ -495,11 +496,15 @@ function mapReferral(row: pg.QueryResultRow): Referral {
     fromDoctorMemberId: row.from_doctor_member_id ?? undefined,
     toDoctorMemberId: row.to_doctor_member_id ?? undefined,
     referralType: row.referral_type,
+    toRole: row.to_role ?? undefined,
     specialty: row.specialty ?? undefined,
     externalClinicName: row.external_clinic_name ?? undefined,
     externalClinicContact: row.external_clinic_contact ?? undefined,
     reason: row.reason,
     notes: row.notes ?? undefined,
+    completionNote: row.completion_note ?? undefined,
+    completedByMemberId: row.completed_by_member_id ?? undefined,
+    completedAt: row.completed_at ? iso(row.completed_at) : undefined,
     status: row.status,
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
@@ -1842,16 +1847,16 @@ export class PostgresClinicRepository implements ClinicRepository {
 
   async createReferral(input: ReferralInput): Promise<Referral> {
     const result = await this.pool.query(
-      `INSERT INTO referrals (tenant_id, encounter_id, patient_id, from_doctor_member_id, to_doctor_member_id, referral_type, specialty, external_clinic_name, external_clinic_contact, reason, notes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
-      [input.tenantId, input.encounterId, input.patientId, input.fromDoctorMemberId ?? null, input.toDoctorMemberId ?? null, input.referralType, input.specialty ?? null, input.externalClinicName ?? null, input.externalClinicContact ?? null, input.reason, input.notes ?? null],
+      `INSERT INTO referrals (tenant_id, encounter_id, patient_id, from_doctor_member_id, to_doctor_member_id, referral_type, to_role, specialty, external_clinic_name, external_clinic_contact, reason, notes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+      [input.tenantId, input.encounterId ?? null, input.patientId, input.fromDoctorMemberId ?? null, input.toDoctorMemberId ?? null, input.referralType, input.toRole ?? null, input.specialty ?? null, input.externalClinicName ?? null, input.externalClinicContact ?? null, input.reason, input.notes ?? null],
     );
     return mapReferral(result.rows[0]);
   }
 
   async updateReferral(
     referralId: string,
-    patch: Partial<Pick<Referral, 'status' | 'notes' | 'toDoctorMemberId' | 'externalClinicName' | 'externalClinicContact'>>,
+    patch: ReferralPatch,
   ): Promise<Referral> {
     const sets: string[] = [];
     const vals: (string | null | undefined)[] = [];
@@ -1859,8 +1864,12 @@ export class PostgresClinicRepository implements ClinicRepository {
     if (patch.status !== undefined) { sets.push(`status=$${idx++}`); vals.push(patch.status); }
     if (patch.notes !== undefined) { sets.push(`notes=$${idx++}`); vals.push(patch.notes ?? null); }
     if (patch.toDoctorMemberId !== undefined) { sets.push(`to_doctor_member_id=$${idx++}`); vals.push(patch.toDoctorMemberId ?? null); }
+    if (patch.toRole !== undefined) { sets.push(`to_role=$${idx++}`); vals.push(patch.toRole ?? null); }
     if (patch.externalClinicName !== undefined) { sets.push(`external_clinic_name=$${idx++}`); vals.push(patch.externalClinicName ?? null); }
     if (patch.externalClinicContact !== undefined) { sets.push(`external_clinic_contact=$${idx++}`); vals.push(patch.externalClinicContact ?? null); }
+    if (patch.completionNote !== undefined) { sets.push(`completion_note=$${idx++}`); vals.push(patch.completionNote ?? null); }
+    if (patch.completedByMemberId !== undefined) { sets.push(`completed_by_member_id=$${idx++}`); vals.push(patch.completedByMemberId ?? null); }
+    if (patch.completedAt !== undefined) { sets.push(`completed_at=$${idx++}`); vals.push(patch.completedAt); }
     if (sets.length === 0) throw httpError('NO_FIELDS_TO_UPDATE', 400);
     vals.push(referralId);
     const result = await this.pool.query(

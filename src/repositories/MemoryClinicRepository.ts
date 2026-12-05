@@ -64,6 +64,7 @@ import type {
   PrescriptionInput,
   PrescriptionPatch,
   ReferralInput,
+  ReferralPatch,
   ServiceInput,
   StaffMessageInput,
   QueueEntryUpdate,
@@ -1249,11 +1250,11 @@ export class MemoryClinicRepository implements ClinicRepository {
     });
   }
   async createReferral(input: ReferralInput): Promise<Referral> {
-    const referral: Referral = { id: nanoid(), tenantId: input.tenantId, encounterId: input.encounterId, patientId: input.patientId, fromDoctorMemberId: input.fromDoctorMemberId, toDoctorMemberId: input.toDoctorMemberId, referralType: input.referralType, specialty: input.specialty, externalClinicName: input.externalClinicName, externalClinicContact: input.externalClinicContact, reason: input.reason, notes: input.notes, status: 'pending', createdAt: now(), updatedAt: now() };
+    const referral: Referral = { id: nanoid(), tenantId: input.tenantId, encounterId: input.encounterId, patientId: input.patientId, fromDoctorMemberId: input.fromDoctorMemberId, toDoctorMemberId: input.toDoctorMemberId, referralType: input.referralType, toRole: input.toRole, specialty: input.specialty, externalClinicName: input.externalClinicName, externalClinicContact: input.externalClinicContact, reason: input.reason, notes: input.notes, status: 'pending', createdAt: now(), updatedAt: now() };
     this.referrals.set(referral.id, referral);
     return referral;
   }
-  async updateReferral(referralId: string, patch: Partial<Pick<Referral, 'status' | 'notes' | 'toDoctorMemberId' | 'externalClinicName' | 'externalClinicContact'>>): Promise<Referral> {
+  async updateReferral(referralId: string, patch: ReferralPatch): Promise<Referral> {
     const current = requireEntity(this.referrals.get(referralId), 'REFERRAL_NOT_FOUND');
     const next = { ...current, ...patch, updatedAt: now() };
     this.referrals.set(referralId, next);

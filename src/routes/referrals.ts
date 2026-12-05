@@ -24,11 +24,12 @@ export function registerReferralsRoutes(app: FastifyInstance, repo: ClinicReposi
     assertCan(auth.member, 'manage_referrals');
     const input = z.object({
       tenantId: z.string(),
-      encounterId: z.string(),
+      encounterId: z.string().optional(),
       patientId: z.string(),
       fromDoctorMemberId: z.string().optional(),
       toDoctorMemberId: z.string().optional(),
-      referralType: z.enum(['inhouse_specialist', 'external_clinic']),
+      referralType: z.enum(['internal', 'inhouse_specialist', 'external_clinic']),
+      toRole: z.string().optional(),
       specialty: z.string().optional(),
       externalClinicName: z.string().optional(),
       externalClinicContact: z.string().optional(),
@@ -53,9 +54,16 @@ export function registerReferralsRoutes(app: FastifyInstance, repo: ClinicReposi
       status: z.enum(['pending', 'accepted', 'completed', 'cancelled']).optional(),
       notes: z.string().optional(),
       toDoctorMemberId: z.string().optional(),
+      toRole: z.string().optional(),
       externalClinicName: z.string().optional(),
       externalClinicContact: z.string().optional(),
+      completionNote: z.string().optional(),
     }).parse(request.body);
-    return { ok: true, referral: await repo.updateReferral(params.id, patch) };
+    const finalPatch: Record<string, unknown> = { ...patch };
+    if (patch.status === 'completed') {
+      finalPatch.completedByMemberId = auth.member.id;
+      finalPatch.completedAt = new Date().toISOString();
+    }
+    return { ok: true, referral: await repo.updateReferral(params.id, finalPatch) };
   });
 }

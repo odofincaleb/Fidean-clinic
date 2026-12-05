@@ -197,16 +197,20 @@ export interface Encounter {
 export interface Referral {
   id: string;
   tenantId: string;
-  encounterId: string;
+  encounterId?: string;
   patientId: string;
   fromDoctorMemberId?: string;
   toDoctorMemberId?: string;
-  referralType: 'inhouse_specialist' | 'external_clinic';
+  referralType: 'internal' | 'inhouse_specialist' | 'external_clinic';
+  toRole?: string;
   specialty?: string;
   externalClinicName?: string;
   externalClinicContact?: string;
   reason: string;
   notes?: string;
+  completionNote?: string;
+  completedByMemberId?: string;
+  completedAt?: string;
   status: 'pending' | 'accepted' | 'completed' | 'cancelled';
   createdAt: string;
   updatedAt: string;

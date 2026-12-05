@@ -161,17 +161,20 @@ export type EncounterPatch = Partial<Pick<Encounter, 'reason' | 'diagnosis' | 'c
 
 export interface ReferralInput {
   tenantId: string;
-  encounterId: string;
+  encounterId?: string;
   patientId: string;
   fromDoctorMemberId?: string;
   toDoctorMemberId?: string;
   referralType: Referral['referralType'];
+  toRole?: string;
   specialty?: string;
   externalClinicName?: string;
   externalClinicContact?: string;
   reason: string;
   notes?: string;
 }
+
+export type ReferralPatch = Partial<Pick<Referral, 'status' | 'notes' | 'toDoctorMemberId' | 'toRole' | 'externalClinicName' | 'externalClinicContact' | 'completionNote' | 'completedByMemberId' | 'completedAt'>>;
 
 export interface StaffMessageInput {
   tenantId: string;

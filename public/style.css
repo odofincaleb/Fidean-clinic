@@ -1194,6 +1194,16 @@ form.clinical-request-form button{align-self:auto}
 .consult-actions-row .consultation-complete-button{display:block;min-width:180px;height:46px;min-height:46px;padding:0 18px;border:none;border-radius:10px;color:#fff;background:linear-gradient(135deg,#14b8a6,#0d9488);box-shadow:0 12px 24px rgba(13,148,136,.24);font-weight:800;cursor:pointer}
 .consult-actions-row .consultation-complete-button:hover{background:linear-gradient(135deg,#0fa89a,#0b8378);transform:translateY(-1px)}
 @media (max-width:480px){.consult-treatment-box .rx-add-row{grid-template-columns:1fr}.consult-actions-row{flex-direction:column}.consult-actions-row .consultation-save-button,.consult-actions-row .consultation-complete-button{width:100%;min-width:0}}
+.consult-appointment-box{border:1px solid var(--border);border-radius:12px;padding:14px;margin:10px 0;background:#f6f3ff}
+.consult-appointment-box h4{margin:0 0 4px;font-weight:800}
+.consult-appointment-box .hint{margin:0 0 10px}
+.consult-appointment-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end}
+.consult-appointment-form label{margin:0}
+.consult-appointment-form input{width:100%;min-width:0}
+.referral-area{border:1px solid var(--border);border-radius:12px;padding:14px;margin:10px 0;background:#fff}
+.referral-area h4{margin:0 0 6px;font-weight:800}
+.referral-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+@media (max-width:480px){.consult-appointment-form{grid-template-columns:1fr}.referral-form{grid-template-columns:1fr}}
 
 
 /* Keep the internal app version footer off the public marketing page. */

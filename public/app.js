@@ -4703,11 +4703,16 @@ async function populateStaffSelects() {
       .filter(m => m.status === 'active')
       .map(m => `<option value="${m.id}">${m.displayName || m.email} (${m.role})</option>`).join('');
   }
-  // Referral role dropdown: distinct roles among active members
+  // Referral role dropdown: primary roles + specialist tags (e.g. Therapist lives as a
+  // specialist_tag on a doctor, so surface it here alongside real roles).
   const roleSel = document.querySelector('#referral-role-select');
   if (roleSel && snapshot) {
-    const roles = [...new Set((snapshot.members || []).filter(m => m.status === 'active').map(m => m.role))].sort();
-    roleSel.innerHTML = '<option value="">Select role to attend...</option>' + roles.map(r => `<option value="${r}">${r}</option>`).join('');
+    const members = (snapshot.members || []).filter((m) => m.status === 'active');
+    const roles = [...new Set(members.map((m) => m.role))].filter(Boolean).sort();
+    const tags = [...new Set(members.map((m) => (m.specialistTag || '').trim()).filter(Boolean))].sort();
+    roleSel.innerHTML = '<option value="">Select role to attend...</option>'
+      + roles.map((r) => `<option value="${r}">${r}</option>`).join('')
+      + tags.map((t) => `<option value="${t}">${t} (specialist)</option>`).join('');
   }
   renderReferralMembers();
 }
@@ -4718,7 +4723,7 @@ function renderReferralMembers() {
   if (!memberSel || !snapshot) return;
   const role = roleSel?.value || '';
   const opts = (snapshot.members || [])
-    .filter(m => m.status === 'active' && (!role || m.role === role || (m.additionalRoles || []).includes(role)))
+    .filter(m => m.status === 'active' && (!role || m.role === role || (m.additionalRoles || []).includes(role) || (m.specialistTag || '').trim() === role))
     .map(m => `<option value="${m.id}">${m.displayName || m.email} (${m.role}${m.specialistTag ? ' · ' + m.specialistTag : ''})</option>`);
   memberSel.innerHTML = '<option value="">Select staff member...</option>' + opts.join('');
 }

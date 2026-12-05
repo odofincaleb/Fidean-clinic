@@ -613,6 +613,42 @@ document.querySelector('#consult-rx-items')?.addEventListener('click', (e) => {
   if (btn) { consultationRxItems.splice(Number(btn.dataset.removeRx), 1); renderConsultRxItems(); persistConsultDraft(); }
 });
 
+/* ── Consultation treatment action plan (accumulate + tick Done until Save/Complete) ── */
+let consultationTreatmentItems = [];
+
+function renderConsultTreatmentItems() {
+  const box = document.querySelector('#consult-treatment-items');
+  if (!box) return;
+  if (!consultationTreatmentItems.length) { box.innerHTML = ''; return; }
+  box.innerHTML = consultationTreatmentItems.map((it, i) => (
+    `<div class="treatment-item"><label class="treatment-item-label"><input type="checkbox" data-treatment-done="${i}" ${it.done ? 'checked' : ''} /> <span class="${it.done ? 'treatment-done-text' : ''}">${escapeHtml(it.description)}</span></label><button type="button" class="btn-outline btn-sm" data-remove-treatment="${i}" title="Remove">✕</button></div>`
+  )).join('');
+}
+
+function addConsultTreatment() {
+  const inp = document.querySelector('#consult-treatment-input');
+  const desc = (inp?.value || '').trim();
+  if (!desc) { showErrorToast('Enter a treatment or action before adding.'); inp?.focus(); return; }
+  consultationTreatmentItems.push({ description: desc, done: false });
+  renderConsultTreatmentItems();
+  persistConsultDraft();
+  inp.value = '';
+  inp.focus();
+}
+
+document.querySelector('#consult-add-treatment-btn')?.addEventListener('click', addConsultTreatment);
+document.querySelector('#consult-treatment-input')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); addConsultTreatment(); }
+});
+document.querySelector('#consult-treatment-items')?.addEventListener('change', (e) => {
+  const cb = e.target.closest('[data-treatment-done]');
+  if (cb) { consultationTreatmentItems[Number(cb.dataset.treatmentDone)].done = cb.checked; renderConsultTreatmentItems(); persistConsultDraft(); }
+});
+document.querySelector('#consult-treatment-items')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-remove-treatment]');
+  if (btn) { consultationTreatmentItems.splice(Number(btn.dataset.removeTreatment), 1); renderConsultTreatmentItems(); persistConsultDraft(); }
+});
+
 /* ── Consultation draft persistence ──
    Autosaves the unsaved consultation (patient, clinical fields, prescriptions,
    specialist chart) to localStorage so an in-progress consultation survives a
@@ -638,6 +674,8 @@ function collectConsultDraft() {
     diagramType: currentEncounterSpecialistType,
     specialistData: currentEncounterSpecialistData,
     rxItems: Array.isArray(consultationRxItems) ? consultationRxItems : [],
+    treatmentItems: Array.isArray(consultationTreatmentItems) ? consultationTreatmentItems : [],
+    discountNote: v('textarea[name="discountNote"]'),
   };
 }
 
@@ -650,6 +688,8 @@ function clearConsultDraft() {
   try { localStorage.removeItem(CLINIC_DRAFT_KEY); } catch (_) {}
   consultationRxItems = [];
   renderConsultRxItems();
+  consultationTreatmentItems = [];
+  renderConsultTreatmentItems();
   currentEncounterSpecialistData = {};
   currentEncounterSpecialistType = '';
 }
@@ -685,6 +725,9 @@ function restoreConsultDraft() {
   }
   consultationRxItems = Array.isArray(draft.rxItems) ? draft.rxItems : [];
   renderConsultRxItems();
+  consultationTreatmentItems = Array.isArray(draft.treatmentItems) ? draft.treatmentItems : [];
+  renderConsultTreatmentItems();
+  set('textarea[name="discountNote"]', draft.discountNote);
   persistConsultDraft();
 }
 
@@ -2715,9 +2758,25 @@ document.querySelector('#schedule-form').addEventListener('submit', async (event
   await refresh();
 });
 
-document.querySelector('#encounter-form').addEventListener('submit', async (event) => {
+document.querySelector('#encounter-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  const data = formDataWithAc(event.target);
+  return saveConsultation(event.target, false);
+});
+
+document.querySelector('#consult-complete-btn')?.addEventListener('click', () => {
+  saveConsultation(document.querySelector('#encounter-form'), true);
+});
+
+document.querySelector('#book-next-appointment-btn')?.addEventListener('click', () => {
+  const patientId = document.querySelector('#encounter-patient-ac .ac-hidden')?.value || '';
+  if (!patientId) { showErrorToast('Select a patient before booking their next appointment.'); return; }
+  document.querySelector('.sidebar-item[data-tab="appointments"]')?.click();
+  renderPatientAutocomplete('appointment-patient-ac', 'patientId', patientId);
+  showSuccessToast('Appointment form opened — patient pre-selected.');
+});
+
+async function saveConsultation(form, complete) {
+  const data = formDataWithAc(form);
   const patientId = String(data.patientId || '').trim();
   if (!patientId) {
     showErrorToast('Select a patient before starting the consultation.');
@@ -2728,7 +2787,7 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
   const isDoctorRole = ['doctor','radiologist','therapist','lab_technician'].some((r) => currentRoles.includes(r));
   const doctorMemberId = isDoctorRole ? currentMemberId : (data.doctorMemberId || undefined);
   const specialistPayload = buildSpecialistPayload();
-  const result = await submitOrQueue(event.target, {
+  const result = await submitOrQueue(form, {
     entityType: 'encounter',
     endpoint: '/api/encounters',
     payload: {
@@ -2742,11 +2801,13 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
       clinicalNotes: [data.clinicalNotes, data.chartNotes ? `Chart notes: ${data.chartNotes}` : ''].filter(Boolean).join('\n\n'),
       vitals: { bloodPressure: data.bloodPressure || undefined, temperatureC: data.temperatureC ? Number(data.temperatureC) : undefined },
       specialistData: specialistPayload,
+      treatmentPlan: consultationTreatmentItems.map((it) => ({ description: it.description, done: !!it.done })),
+      discountNote: data.discountNote || undefined,
     },
   });
   if (result.ok) {
     const encounterId = result.body?.encounter?.id;
-    let successMessage = 'Consultation saved.';
+    let successMessage = complete ? 'Consultation marked complete.' : 'Consultation saved.';
     if (consultationRxItems.length && encounterId) {
       const rxResponse = await fetch('/api/prescriptions', { method: 'POST', headers: headers(), body: JSON.stringify({ tenantId, encounterId, patientId, notes: consultationRxItems.map((it) => it.instructions).filter(Boolean).join(' | ') || undefined, items: consultationRxItems }) });
       const rxBody = await rxResponse.json().catch(() => ({}));
@@ -2754,16 +2815,30 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
       else {
         const issueResponse = await fetch(`/api/prescriptions/${rxBody.prescription?.id}/issue`, { method: 'POST', headers: headers(), body: '{}' });
         if (!issueResponse.ok) showErrorToast('Consultation saved, but the prescription could not be issued to Pharmacy.');
-        else successMessage = `Consultation and ${consultationRxItems.length} prescription item${consultationRxItems.length === 1 ? '' : 's'} sent to Pharmacy.`;
+        else if (!complete) successMessage = `Consultation and ${consultationRxItems.length} prescription item${consultationRxItems.length === 1 ? '' : 's'} sent to Pharmacy.`;
       }
+    }
+    // Complete = sign the newly saved draft so it becomes read-only afterwards.
+    if (complete && encounterId) {
+      const signResp = await fetch(`/api/encounters/${encounterId}/sign`, { method: 'POST', headers: headers(), body: '{}' });
+      if (signResp.ok) {
+        if (activeQueueEntryId) { await fetch(`/api/queue/${activeQueueEntryId}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'completed', consultationId: encounterId }) }); activeQueueEntryId = ''; }
+      } else {
+        const sb = await signResp.json().catch(() => ({}));
+        showErrorToast(sb.error || 'Consultation saved, but could not be marked complete.');
+        successMessage = 'Consultation saved (complete signing failed).';
+      }
+    } else if (activeQueueEntryId && encounterId) {
+      await fetch(`/api/queue/${activeQueueEntryId}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'in_progress', consultationId: encounterId }) });
     }
     consultationRxItems = [];
     renderConsultRxItems();
+    consultationTreatmentItems = [];
+    renderConsultTreatmentItems();
     clearConsultDraft();
-    if (activeQueueEntryId && encounterId) {
-      await fetch(`/api/queue/${activeQueueEntryId}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'in_progress', consultationId: result.body.encounter.id }) });
-    }
     showSuccessToast(successMessage);
+    const dn = document.querySelector('#encounter-form [name=discountNote]');
+    if (dn) dn.value = '';
     renderPatientAutocomplete('encounter-patient-ac', 'patientId', patientId);
     renderEncounterHistory(patientId);
   }
@@ -2772,7 +2847,7 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
   currentEncounterSpecialistType = '';
   const diagramSelect = document.querySelector('#diagram-type');
   if (diagramSelect) { diagramSelect.value = ''; document.querySelector('#diagram-render-area').innerHTML = ''; }
-});
+}
 
 document.querySelector('#prescription-form').addEventListener('submit', async (event) => {
   event.preventDefault();

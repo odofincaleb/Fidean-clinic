@@ -106,6 +106,8 @@ export function registerClinicalRoutes(app: FastifyInstance, repo: ClinicReposit
       clinicalNotes: z.string().optional(),
       vitals,
       specialistData: z.record(z.string(), z.unknown()).optional(),
+      treatmentPlan: z.array(z.object({ description: z.string(), done: z.boolean().optional() })).optional(),
+      discountNote: z.string().optional(),
     }).parse(request.body);
     if (input.tenantId !== auth.tenantId) throw httpError('FORBIDDEN', 403);
     assertBranchAccess(auth.member, input.branchId);
@@ -129,6 +131,8 @@ export function registerClinicalRoutes(app: FastifyInstance, repo: ClinicReposit
       doctorMemberId: z.string().optional(),
       vitals,
       specialistData: z.record(z.string(), z.unknown()).optional(),
+      treatmentPlan: z.array(z.object({ description: z.string(), done: z.boolean().optional() })).optional(),
+      discountNote: z.string().optional(),
     }).parse(request.body);
     const updatedEnc = await repo.updateEncounter(params.encounterId, patch);
     await audit(repo, { tenantId: auth.tenantId, ...staffAudit(auth.member.id), action: 'encounter_update', objectType: 'encounter', objectId: updatedEnc.id });

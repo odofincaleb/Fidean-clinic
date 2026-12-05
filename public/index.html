@@ -14,7 +14,7 @@
   <meta name="twitter:description" content="Appointments, patient records, clinical care, billing, inventory, messaging and patient access in one clinic operations workspace.">
   <link rel="canonical" href="https://clinicapp.ng/">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%233c2dc4'/></svg>" />
-  <link rel="stylesheet" href="/style.css?v=draft-persist-v01" />
+  <link rel="stylesheet" href="/style.css?v=consult-rebuild-v01" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -698,6 +698,16 @@
           <label>Doctor's comments / clinical notes <textarea name="clinicalNotes" rows="4" placeholder="Write your assessment, findings, advice, and follow-up plan..."></textarea></label>
           <input name="bloodPressure" placeholder="BP" />
           <label>Temp (°C) <input name="temperatureC" type="number" step="0.1" placeholder="e.g. 37.2" /></label>
+          <fieldset class="consult-treatment-box">
+            <legend>Treatment Action Plan</legend>
+            <p class="hint">Add the planned treatments/actions. Tick "Done" when a treatment has been carried out; leave it unchecked when not done.</p>
+            <div class="rx-add-row">
+              <input id="consult-treatment-input" placeholder="Add a treatment / action, e.g. Scaling &amp; polishing" autocomplete="off" />
+              <button type="button" id="consult-add-treatment-btn" class="btn-outline">+ Add treatment</button>
+            </div>
+            <div id="consult-treatment-items" class="consult-treatment-items"></div>
+          </fieldset>
+          <label>Discount Note (to Accountant) <textarea name="discountNote" rows="2" placeholder="Note any discount approved for the patient, e.g. 10% off consultation — for the Accountant."></textarea></label>
           <fieldset class="consult-prescription-box">
             <legend>Prescription / procedure item order (optional)</legend>
             <p class="hint">Add medicines, surgical items, or consumables here. They accumulate below and are only sent to Pharmacy when you save the consultation.</p>
@@ -734,6 +744,7 @@
           <div id="diagram-render-area"></div>
         </div>
         <label class="chart-notes-field">Chart notes / annotation summary <textarea name="chartNotes" form="encounter-form" rows="3" placeholder="Add a short explanation of the chart findings or annotation..."></textarea></label>
+        <button type="button" id="book-next-appointment-btn" class="consult-book-next-btn">📅 Book next appointment for this patient</button>
         <div class="referral-area" id="encounter-referral-area" hidden>
           <h4>Referral / Case Consultation</h4>
           <form id="referral-form" class="form referral-form">
@@ -757,7 +768,11 @@
         <div id="referral-list" class="cards"></div>
         <div id="encounter-history-heading" class="consult-history-heading" hidden>Patient consultation history</div>
         <div id="encounter-list" class="cards" hidden></div>
-        <button type="submit" form="encounter-form" class="consultation-save-button">Save consultation</button>
+        <div class="consult-actions-row">
+          <button type="submit" form="encounter-form" class="consultation-save-button">💾 Save Consultation</button>
+          <button type="button" class="consultation-complete-button" id="consult-complete-btn">✔ Complete Consultation</button>
+        </div>
+        <p class="hint" style="margin-top:8px">Save keeps the consultation as a draft you can return to; Complete saves and signs it as done (read-only afterwards).</p>
         <div class="notif-actions" style="margin-top:14px">
           <button type="button" class="btn-outline" id="open-private-note-btn">📝 Send private note to a doctor</button>
         </div>
@@ -1290,7 +1305,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=draft-persist-v01" type="module"></script>
+  <script src="/app.js?v=consult-rebuild-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

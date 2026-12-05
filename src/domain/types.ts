@@ -168,6 +168,11 @@ export interface EncounterVitals {
   pulseBpm?: number;
 }
 
+export interface TreatmentPlanItem {
+  description: string;
+  done: boolean;
+}
+
 export interface Encounter {
   id: string;
   tenantId: string;
@@ -181,6 +186,8 @@ export interface Encounter {
   clinicalNotes?: string;
   vitals?: EncounterVitals;
   specialistData?: Record<string, unknown>;
+  treatmentPlan?: TreatmentPlanItem[];
+  discountNote?: string;
   startedAt: string;
   signedAt?: string;
   createdAt: string;

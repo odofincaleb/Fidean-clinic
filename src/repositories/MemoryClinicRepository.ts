@@ -600,6 +600,8 @@ export class MemoryClinicRepository implements ClinicRepository {
       clinicalNotes: input.clinicalNotes,
       vitals: input.vitals,
       specialistData: input.specialistData,
+      treatmentPlan: input.treatmentPlan,
+      discountNote: input.discountNote,
       startedAt: now(),
       createdAt: now(),
     };

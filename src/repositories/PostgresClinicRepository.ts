@@ -258,6 +258,8 @@ function mapEncounter(row: pg.QueryResultRow): Encounter {
     clinicalNotes: row.clinical_notes ?? undefined,
     vitals: row.vitals ?? undefined,
     specialistData: row.specialist_data ?? undefined,
+    treatmentPlan: row.treatment_plan ?? undefined,
+    discountNote: row.discount_note ?? undefined,
     startedAt: iso(row.started_at),
     signedAt: row.signed_at ? iso(row.signed_at) : undefined,
     createdAt: iso(row.created_at),
@@ -1126,9 +1128,9 @@ export class PostgresClinicRepository implements ClinicRepository {
       input.appointmentId ? await this.getAppointment(input.appointmentId) : undefined,
     );
     const result = await this.pool.query(
-      `INSERT INTO encounters (tenant_id, branch_id, patient_id, appointment_id, doctor_member_id, status, reason, diagnosis, clinical_notes, vitals, specialist_data, started_at)
-       VALUES ($1,$2,$3,$4,$5,'open',$6,$7,$8,$9,$10,now()) RETURNING *`,
-      [input.tenantId, input.branchId, input.patientId, input.appointmentId ?? null, input.doctorMemberId ?? null, input.reason ?? null, input.diagnosis ?? null, input.clinicalNotes ?? null, input.vitals ? JSON.stringify(input.vitals) : null, input.specialistData ? JSON.stringify(input.specialistData) : null],
+      `INSERT INTO encounters (tenant_id, branch_id, patient_id, appointment_id, doctor_member_id, status, reason, diagnosis, clinical_notes, vitals, specialist_data, treatment_plan, discount_note, started_at)
+       VALUES ($1,$2,$3,$4,$5,'open',$6,$7,$8,$9,$10,$11,$12,now()) RETURNING *`,
+      [input.tenantId, input.branchId, input.patientId, input.appointmentId ?? null, input.doctorMemberId ?? null, input.reason ?? null, input.diagnosis ?? null, input.clinicalNotes ?? null, input.vitals ? JSON.stringify(input.vitals) : null, input.specialistData ? JSON.stringify(input.specialistData) : null, input.treatmentPlan ? JSON.stringify(input.treatmentPlan) : null, input.discountNote ?? null],
     );
     return mapEncounter(result.rows[0]);
   }
@@ -1139,8 +1141,8 @@ export class PostgresClinicRepository implements ClinicRepository {
     assertEncounterEditable(current);
     const next = { ...current, ...patch, status: current.status };
     const result = await this.pool.query(
-      `UPDATE encounters SET reason=$2, diagnosis=$3, clinical_notes=$4, vitals=$5, doctor_member_id=$6, specialist_data=$7 WHERE id=$1 RETURNING *`,
-      [encounterId, next.reason ?? null, next.diagnosis ?? null, next.clinicalNotes ?? null, next.vitals ? JSON.stringify(next.vitals) : null, next.doctorMemberId ?? null, next.specialistData ? JSON.stringify(next.specialistData) : null],
+      `UPDATE encounters SET reason=$2, diagnosis=$3, clinical_notes=$4, vitals=$5, doctor_member_id=$6, specialist_data=$7, treatment_plan=$8, discount_note=$9 WHERE id=$1 RETURNING *`,
+      [encounterId, next.reason ?? null, next.diagnosis ?? null, next.clinicalNotes ?? null, next.vitals ? JSON.stringify(next.vitals) : null, next.doctorMemberId ?? null, next.specialistData ? JSON.stringify(next.specialistData) : null, next.treatmentPlan ? JSON.stringify(next.treatmentPlan) : null, next.discountNote ?? null],
     );
     return mapEncounter(result.rows[0]);
   }

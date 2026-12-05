@@ -8,6 +8,7 @@ import type {
   DoctorSchedule,
   Encounter,
   EncounterVitals,
+  TreatmentPlanItem,
   InventoryItem,
   InventoryBatch,
   InventoryMovement,
@@ -151,9 +152,11 @@ export interface EncounterInput {
   clinicalNotes?: string;
   vitals?: EncounterVitals;
   specialistData?: Record<string, unknown>;
+  treatmentPlan?: TreatmentPlanItem[];
+  discountNote?: string;
 }
 
-export type EncounterPatch = Partial<Pick<Encounter, 'reason' | 'diagnosis' | 'clinicalNotes' | 'vitals' | 'doctorMemberId' | 'status' | 'specialistData'>>;
+export type EncounterPatch = Partial<Pick<Encounter, 'reason' | 'diagnosis' | 'clinicalNotes' | 'vitals' | 'doctorMemberId' | 'status' | 'specialistData' | 'treatmentPlan' | 'discountNote'>>;
 
 
 export interface ReferralInput {

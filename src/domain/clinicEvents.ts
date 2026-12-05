@@ -1,5 +1,6 @@
 import type { ClinicRepository } from '../repositories/ClinicRepository.js';
 import type { NotificationJob, Patient } from './types.js';
+import { isBookableDoctor } from './types.js';
 
 export function patientRecipient(patient?: Patient): string {
   return patient?.email || patient?.phone || 'undeliverable@local';
@@ -30,6 +31,32 @@ export async function queuePatientNotification(
     channel: input.channel ?? 'email',
     type: input.type,
     recipient: recipient || 'undeliverable@local',
+    subject: input.subject,
+    body: input.body,
+  });
+}
+
+export async function queueDoctorNotification(
+  repo: ClinicRepository,
+  input: {
+    tenantId: string;
+    doctorMemberId?: string;
+    type: NotificationJob['type'];
+    subject?: string;
+    body: string;
+  },
+): Promise<NotificationJob | undefined> {
+  if (!input.doctorMemberId) return undefined;
+  const doctor = await repo.getMember(input.doctorMemberId);
+  if (!doctor || doctor.tenantId !== input.tenantId || doctor.status !== 'active' || !isBookableDoctor(doctor)) return undefined;
+  const recipient = doctor.email.trim();
+  if (!recipient || !recipient.includes('@')) return undefined;
+  return repo.queueNotification({
+    tenantId: input.tenantId,
+    memberId: doctor.id,
+    channel: 'email',
+    type: input.type,
+    recipient,
     subject: input.subject,
     body: input.body,
   });

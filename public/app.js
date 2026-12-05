@@ -38,6 +38,9 @@ window.clinicToken = token;
 let currentPatientId = null;
 let currentMemberId = null;
 let waitingQueue = [];
+// Active walk-ins are stored in queue_entries, separately from planned appointments.
+// null means the queue count was unavailable (for example, a role without view_patients).
+let activeWalkInCount = null;
 let patientImportRows = [];
 let patientImportHeaders = [];
 
@@ -541,8 +544,173 @@ let currentEncounterSpecialistType = '';
 let activeQueueEntryId = '';
 let activeQueueServiceId = '';
 
+/* ── Consultation prescription draft items (accumulate until Save consultation) ── */
+let consultationRxItems = [];
+
+function renderConsultRxItems() {
+  const box = document.querySelector('#consult-rx-items');
+  if (!box) return;
+  if (!consultationRxItems.length) { box.innerHTML = ''; return; }
+  box.innerHTML = consultationRxItems.map((it, i) => {
+    const parts = [it.medication];
+    if (it.dosage) parts.push(escapeHtml(it.dosage));
+    if (it.frequency) parts.push(escapeHtml(it.frequency));
+    if (it.duration) parts.push(escapeHtml(it.duration));
+    parts.push(`Qty ${it.quantity || 1}`);
+    return `<div class="rx-item"><span><strong>${escapeHtml(it.medication)}</strong>${parts.slice(1).map((p) => ' · ' + p).join('')}</span><button type="button" class="btn-outline btn-sm" data-remove-rx="${i}" title="Remove item">✕</button></div>`;
+  }).join('');
+}
+
+function addConsultRxItem() {
+  const med = (document.querySelector('#consult-medication')?.value || '').trim();
+  if (!med) {
+    showErrorToast('Enter a medication or item before adding.');
+    document.querySelector('#consult-medication')?.focus();
+    return;
+  }
+  const val = (n) => (document.querySelector('#encounter-form [name="' + n + '"]')?.value || '').trim();
+  consultationRxItems.push({
+    medication: med,
+    dosage: val('consultDosage') || undefined,
+    frequency: val('consultFrequency') || undefined,
+    duration: val('consultDuration') || undefined,
+    quantity: Number(document.querySelector('#encounter-form [name="consultQuantity"]')?.value || 1) || 1,
+    instructions: val('consultInstructions') || undefined,
+    inventoryItemId: document.querySelector('#consult-inventory-item-id')?.value || undefined,
+  });
+  renderConsultRxItems();
+  persistConsultDraft();
+  // Clear the add row so the next item can be entered; keep the rest of the consultation untouched.
+  document.querySelector('#consult-medication').value = '';
+  document.querySelector('#consult-inventory-item-id').value = '';
+  for (const n of ['consultDosage', 'consultFrequency', 'consultDuration', 'consultInstructions']) {
+    const f = document.querySelector('#encounter-form [name="' + n + '"]');
+    if (f) f.value = '';
+  }
+  const qty = document.querySelector('#encounter-form [name="consultQuantity"]');
+  if (qty) qty.value = '1';
+  const results = document.querySelector('#consult-rx-results');
+  if (results) { results.hidden = true; results.innerHTML = ''; }
+  document.querySelector('#consult-medication').focus();
+}
+
+document.querySelector('#consult-add-rx-btn')?.addEventListener('click', addConsultRxItem);
+
+// Enter inside any consultation prescription input ADDS the item instead of submitting the whole consultation.
+document.querySelector('.consult-prescription-box')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const t = e.target;
+  const names = ['consultMedication', 'consultDosage', 'consultFrequency', 'consultDuration', 'consultQuantity', 'consultInstructions'];
+  if (t && t.name && names.includes(t.name)) {
+    e.preventDefault();
+    addConsultRxItem();
+  }
+});
+
+// Remove a drafted item without touching the rest of the consultation.
+document.querySelector('#consult-rx-items')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-remove-rx]');
+  if (btn) { consultationRxItems.splice(Number(btn.dataset.removeRx), 1); renderConsultRxItems(); persistConsultDraft(); }
+});
+
+/* ── Consultation draft persistence ──
+   Autosaves the unsaved consultation (patient, clinical fields, prescriptions,
+   specialist chart) to localStorage so an in-progress consultation survives a
+   page refresh. Cleared only when the consultation is saved or a new patient is
+   claimed. */
+const CLINIC_DRAFT_KEY = 'clinic_consult_draft_v1';
+let _restoringDraft = false;
+
+function collectConsultDraft() {
+  const v = (sel) => { const el = document.querySelector(sel); return el ? el.value : ''; };
+  return {
+    patientId: v('#encounter-patient-ac .ac-hidden'),
+    patientLabel: v('#encounter-patient-ac .ac-input'),
+    branchId: v('#encounter-form [name=branchId]'),
+    doctorMemberId: v('#encounter-form [name=doctorMemberId]'),
+    appointmentId: v('#encounter-form [name=appointmentId]'),
+    reason: v('#encounter-form [name=reason]'),
+    diagnosis: v('#encounter-form [name=diagnosis]'),
+    clinicalNotes: v('#encounter-form [name=clinicalNotes]'),
+    bloodPressure: v('#encounter-form [name=bloodPressure]'),
+    temperatureC: v('#encounter-form [name=temperatureC]'),
+    chartNotes: v('textarea[name="chartNotes"]'),
+    diagramType: currentEncounterSpecialistType,
+    specialistData: currentEncounterSpecialistData,
+    rxItems: Array.isArray(consultationRxItems) ? consultationRxItems : [],
+  };
+}
+
+function persistConsultDraft() {
+  if (!document.querySelector('#encounter-form')) return;
+  try { localStorage.setItem(CLINIC_DRAFT_KEY, JSON.stringify(collectConsultDraft())); } catch (_) {}
+}
+
+function clearConsultDraft() {
+  try { localStorage.removeItem(CLINIC_DRAFT_KEY); } catch (_) {}
+  consultationRxItems = [];
+  renderConsultRxItems();
+  currentEncounterSpecialistData = {};
+  currentEncounterSpecialistType = '';
+}
+
+function restoreConsultDraft() {
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(CLINIC_DRAFT_KEY) || 'null'); } catch (_) {}
+  if (!draft || typeof draft !== 'object') return;
+  const set = (sel, val) => { const el = document.querySelector(sel); if (el && typeof el.value === 'string' && val != null && val !== '') el.value = val; };
+  if (draft.patientId) {
+    _restoringDraft = true;
+    try {
+      renderPatientAutocomplete('encounter-patient-ac', 'patientId', draft.patientId);
+      const encAc = document.querySelector('#encounter-patient-ac');
+      if (encAc) encAc.dispatchEvent(new CustomEvent('patient-selected', { detail: { patientId: draft.patientId } }));
+    } finally { _restoringDraft = false; }
+  }
+  set('#encounter-form [name=branchId]', draft.branchId);
+  set('#encounter-form [name=doctorMemberId]', draft.doctorMemberId);
+  set('#encounter-form [name=appointmentId]', draft.appointmentId);
+  set('#encounter-form [name=reason]', draft.reason);
+  set('#encounter-form [name=diagnosis]', draft.diagnosis);
+  set('#encounter-form [name=clinicalNotes]', draft.clinicalNotes);
+  set('#encounter-form [name=bloodPressure]', draft.bloodPressure);
+  set('#encounter-form [name=temperatureC]', draft.temperatureC);
+  set('textarea[name="chartNotes"]', draft.chartNotes);
+  if (draft.diagramType) {
+    currentEncounterSpecialistType = draft.diagramType;
+    currentEncounterSpecialistData = draft.specialistData || {};
+    const sel = document.querySelector('#diagram-type');
+    if (sel) sel.value = draft.diagramType;
+    renderCurrentSpecialistChart();
+  }
+  consultationRxItems = Array.isArray(draft.rxItems) ? draft.rxItems : [];
+  renderConsultRxItems();
+  persistConsultDraft();
+}
+
+function bindConsultDraftPersistence() {
+  const form = document.querySelector('#encounter-form');
+  if (!form || form._draftBound) return;
+  form._draftBound = true;
+  form.addEventListener('input', persistConsultDraft);
+  form.addEventListener('change', persistConsultDraft);
+  const notes = document.querySelector('textarea[name="chartNotes"]');
+  if (notes) notes.addEventListener('input', persistConsultDraft);
+  const dt = document.querySelector('#diagram-type');
+  if (dt) dt.addEventListener('change', persistConsultDraft);
+  const encAc = document.querySelector('#encounter-patient-ac');
+  if (encAc && !encAc._draftClearBound) {
+    encAc._draftClearBound = true;
+    // Claiming/picking a different patient starts a fresh draft. The restore
+    // path suppresses this (guard flag) so a refresh restores instead of clearing.
+    encAc.addEventListener('patient-selected', () => { if (!_restoringDraft) clearConsultDraft(); });
+  }
+}
+
 function syncChartNotesField() {
-  const field = document.querySelector('#encounter-form [name="chartNotes"]');
+  // chartNotes textarea lives OUTSIDE #encounter-form (associated via form="encounter-form"),
+  // so a descendant selector never matches. Select it directly.
+  const field = document.querySelector('textarea[name="chartNotes"]');
   if (!field) return;
   const marker = '\n\nChart findings:\n';
   const manual = String(field.value || '').split(marker)[0].trimEnd();
@@ -575,12 +743,14 @@ function renderCurrentSpecialistChart() {
         const tid = saved.toothId || targetId;
         currentEncounterSpecialistData[tid] = saved;
         syncChartNotesField();
+        persistConsultDraft();
         renderCurrentSpecialistChart();
       },
       (tid) => {
         const key = tid || targetId;
         delete currentEncounterSpecialistData[key];
         syncChartNotesField();
+        persistConsultDraft();
         renderCurrentSpecialistChart();
       }
     );
@@ -695,7 +865,7 @@ function setSession(nextToken, nextTenantId, mode = 'staff') {
   if (dashboardLogout) dashboardLogout.hidden = dashboard.hidden;
   if (patientDashboardLogout) patientDashboardLogout.hidden = patientDashboard.hidden;
   // Hide auth views and super admin when workspace is shown
-  ['super-admin-view', 'register-view', 'tenant-view'].forEach(id => {
+  ['clinic-home-view', 'super-admin-view', 'register-view', 'tenant-view'].forEach(id => {
     const el = document.querySelector(`#${id}`);
     if (el) el.hidden = true;
   });
@@ -754,6 +924,7 @@ function renderDashboard() {
   document.querySelector('#dash-metrics').innerHTML = [
     { label: 'Patients', value: snapshot.patients.length, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
     { label: 'Appointments', value: snapshot.appointments.length, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="12" cy="16" r="1"/></svg>' },
+    { label: 'Walk-ins', value: activeWalkInCount ?? '—', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
     { label: 'Staff', value: snapshot.members.length, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' },
     { label: 'Branches', value: snapshot.branches.length, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>' },
     { label: 'Revenue', value: '₦' + totalRevenue.toLocaleString(), icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>' },
@@ -1281,6 +1452,8 @@ function render() {
     const encApptSel = document.querySelector('#encounter-appointment-select');
     encApptSel._ctxBound = encApptSel._ctxBound || (encApptSel.addEventListener('change', () => refreshEncounterContext(), { once: false }));
     refreshEncounterContext();
+    bindConsultDraftPersistence();
+    restoreConsultDraft();
     renderPatientAutocomplete('prescription-patient-ac', 'patientId', '');
     renderPatientAutocomplete('invoice-patient-ac', 'patientId', '');
     renderPatientAutocomplete('document-patient-ac', 'patientId', '');
@@ -1384,6 +1557,7 @@ function render() {
     ['Stock Movement Report', `${invMovements.length} movements recorded`],
     ['Stock Value Report', `₦${inventoryValue.toLocaleString()} current cost value`],
   ].map(([title, detail]) => `<article class="card-rich"><h3>${title}</h3><p>${detail}</p></article>`).join('');
+  renderClinicalRequests();
   document.querySelector('#referral-list').innerHTML = (snapshot.referrals || []).map((item) => {
     const patient = snapshot.patients.find(p => p.id === item.patientId);
     const fromDoc = snapshot.members.find(m => m.id === item.fromDoctorMemberId);
@@ -1407,6 +1581,136 @@ function render() {
     if (errDiv) errDiv.innerHTML = `<article class="dash-metric" style="grid-column:1/-1;background:#fef2f2;color:#dc2626;padding:16px;border-radius:12px"><strong>⚠️ Render error</strong><span style="font-size:0.85rem">${e.message}</span></article>`;
   }
 }
+
+/* ── Clinical Requests (procedure consumables) ── */
+let crItemRowCount = 0;
+function crItemRowHtml() {
+  crItemRowCount += 1;
+  const invItems = snapshot.inventoryItems || [];
+  const opts = invItems.filter((item) => item.status === 'active').map((item) => `<option value="${item.id}">${escapeHtml(item.name)} (${item.currentStock} ${item.unit || ''})</option>`).join('');
+  return `<div class="cr-item-row" data-row="${crItemRowCount}">
+    <select class="cr-item-sel" required><option value="">Select consumable...</option>${opts}</select>
+    <input type="number" class="cr-item-qty" min="1" value="1" required title="Qty requested" />
+    <button type="button" class="btn-outline-danger btn-sm cr-item-remove" title="Remove">&times;</button>
+  </div>`;
+}
+function renderClinicalRequests() {
+  const list = document.querySelector('#clinical-request-list');
+  const crForm = document.querySelector('#clinical-request-form');
+  if (crForm) {
+    // Branch select
+    const branchSel = document.querySelector('#cr-branch');
+    if (branchSel && branchSel.options.length <= 1) {
+      branchSel.innerHTML = '<option value="">Select branch</option>' + (snapshot.branches || []).map((b) => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+    }
+    const encSel = document.querySelector('#cr-encounter');
+    if (encSel && encSel.options.length <= 1) {
+      encSel.innerHTML = '<option value="">No encounter</option>' + (snapshot.encounters || []).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 50).map((e) => {
+        const p = snapshot.patients.find((x) => x.id === e.patientId);
+        return `<option value="${e.id}">${escapeHtml(e.reason || 'Consultation')} · ${escapeHtml(p ? p.firstName + (p.lastName ? ' ' + p.lastName : '') : 'patient')}</option>`;
+      }).join('');
+    }
+    if (!document.querySelector('#cr-patient-ac .ac-input')) {
+      renderPatientAutocomplete('cr-patient-ac', 'patientId', '');
+    }
+    const itemsBox = document.querySelector('#cr-items');
+    if (itemsBox && !itemsBox.children.length && crItemRowCount === 0) {
+      itemsBox.innerHTML = crItemRowHtml();
+    }
+  }
+  if (!list) return;
+  const requests = snapshot.clinicalRequests || [];
+  if (!requests.length) {
+    list.innerHTML = '<p class="detail-empty">No clinical requests yet. Create one above.</p>';
+    return;
+  }
+  const staff = (id) => {
+    const m = (snapshot.members || []).find((x) => x.id === id);
+    return m ? m.displayName || m.email : '—';
+  };
+  const patientOf = (id) => {
+    const p = (snapshot.patients || []).find((x) => x.id === id);
+    return p ? `${p.firstName}${p.lastName ? ' ' + p.lastName : ''}` : '—';
+  };
+  const statusBadge = (s) => `<span class="badge badge-${s}">${s.replace('_', ' ')}</span>`;
+  list.innerHTML = requests.map((cr) => {
+    const isRequester = currentMemberId === cr.requesterMemberId;
+    const canManage = can('manage_inventory') || ['owner', 'admin'].includes(currentRole);
+    const canRelease = can('manage_inventory') && (cr.status === 'approved' || cr.status === 'partially_released');
+    const canClose = (isRequester || ['owner', 'admin'].includes(currentRole)) && (cr.status === 'released' || cr.status === 'partially_released');
+    const canCancel = (isRequester || ['owner', 'admin'].includes(currentRole)) && (cr.status === 'approved' || cr.status === 'partially_released');
+    const itemRows = (cr.items || []).map((it) => {
+      const releaseInput = canRelease && it.qtyReleased < it.qtyApproved
+        ? `<input type="number" class="cr-rel-qty" data-item="${it.inventoryItemId}" min="1" max="${it.qtyApproved - it.qtyReleased}" value="${it.qtyApproved - it.qtyReleased}" />`
+        : '';
+      const closeInputs = canClose
+        ? `<div class="cr-close-grid"><input type="number" class="cr-use-qty" data-item="${it.inventoryItemId}" min="0" max="${it.qtyReleased}" value="${it.qtyReleased}" title="Used (billed)" /><input type="number" class="cr-ret-qty" data-item="${it.inventoryItemId}" min="0" max="${it.qtyReleased}" value="0" title="Returned to stock" /><input type="number" class="cr-waste-qty" data-item="${it.inventoryItemId}" min="0" max="${it.qtyReleased}" value="0" title="Wasted / damaged" /></div>`
+        : '';
+      return `<div class="batch-row">
+        <strong>${escapeHtml(it.itemName)}</strong>
+        <span>Req ${it.qtyRequested}</span>
+        <span>Approved ${it.qtyApproved}</span>
+        <span>Released ${it.qtyReleased}</span>
+        <span>Used ${it.qtyUsed} / Ret ${it.qtyReturned} / Waste ${it.qtyWasted}</span>
+        ${releaseInput ? '<span>Release: ' + releaseInput + '</span>' : ''}
+        ${closeInputs ? '<span class="cr-close-block">Used|Ret|Waste: ' + closeInputs + '</span>' : ''}
+      </div>`;
+    }).join('');
+    const actions = [];
+    if (canRelease) actions.push(`<button class="btn-outline-success btn-sm" data-cr-release="${cr.id}">Release items</button>`);
+    if (canClose) actions.push(`<button class="btn-outline btn-sm" data-cr-close="${cr.id}">Record usage & close</button>`);
+    if (canCancel) actions.push(`<button class="btn-outline-danger btn-sm" data-cr-cancel="${cr.id}">Cancel</button>`);
+    return `<article class="card-rich">
+      <h3>${statusBadge(cr.status)} · ${escapeHtml(patientOf(cr.patientId))}</h3>
+      <p class="card-meta">Requested by ${escapeHtml(staff(cr.requesterMemberId))}${cr.approvedAt ? ' · auto-approved ' + new Date(cr.approvedAt).toLocaleDateString() : ''} · ${cr.branchId ? escapeHtml((snapshot.branches || []).find((b) => b.id === cr.branchId)?.name || '') : ''}</p>
+      ${cr.procedureNotes ? '<p>' + escapeHtml(cr.procedureNotes) + '</p>' : ''}
+      ${cr.invoiceId ? '<p class="card-meta">Invoice: <a href="#" data-nav-invoice="' + cr.invoiceId + '">' + escapeHtml(cr.invoiceId) + '</a></p>' : ''}
+      <div class="batch-list">${itemRows || '<small>No items</small>'}</div>
+      ${actions.length ? '<div class="notif-actions">' + actions.join('') + '</div>' : ''}
+    </article>`;
+  }).join('') || '<p class="detail-empty">No clinical requests yet.</p>';
+}
+document.querySelector('#cr-add-item')?.addEventListener('click', () => {
+  const box = document.querySelector('#cr-items');
+  if (box) box.insertAdjacentHTML('beforeend', crItemRowHtml());
+});
+document.querySelector('#cr-items')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('.cr-item-remove');
+  if (!btn) return;
+  const row = btn.closest('.cr-item-row');
+  if (row && document.querySelectorAll('.cr-item-row').length > 1) row.remove();
+});
+document.querySelector('#clinical-request-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const patientId = fd.get('patientId');
+  if (!patientId) { showError('Select a patient for this clinical request.'); return; }
+  const items = [];
+  document.querySelectorAll('.cr-item-row').forEach((row) => {
+    const itemId = row.querySelector('.cr-item-sel').value;
+    const qty = parseInt(row.querySelector('.cr-item-qty').value, 10);
+    if (itemId && qty > 0) items.push({ inventoryItemId: itemId, qtyRequested: qty });
+  });
+  if (!items.length) { showError('Add at least one requested item.'); return; }
+  const body = {
+    tenantId,
+    branchId: fd.get('branchId'),
+    patientId,
+    encounterId: fd.get('encounterId') || undefined,
+    procedureNotes: fd.get('procedureNotes') || undefined,
+    requesterMemberId: currentMemberId,
+    items,
+  };
+  const response = await fetch('/api/clinical-requests', { method: 'POST', headers: headers(), body: JSON.stringify(body) });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.ok) { showError(result.error || 'Could not create clinical request.'); return; }
+  e.target.reset();
+  document.querySelector('#cr-items').innerHTML = crItemRowHtml();
+  crItemRowCount = 1;
+  renderPatientAutocomplete('cr-patient-ac', 'patientId', '');
+  showSuccessToast('Clinical request submitted and auto-approved. Store can now release the items.');
+  await refresh();
+});
 
 function renderPatientPortal() {
   if (!patientSummary) return;
@@ -1456,16 +1760,26 @@ async function refresh() {
       if (body.snapshot.settings && typeof body.snapshot.settings === 'object') {
         currentSettings = { ...(currentSettings || {}), ...body.snapshot.settings };
       }
+    } else {
+      // Snapshot failed (e.g. 500): surface it instead of leaving the loading spinner forever.
+      console.error('snapshot error response:', body);
+      document.querySelector('#app-loading')?.remove();
+      const errEl = document.querySelector('#auth-error') || document.querySelector('#tenant-error');
+      if (errEl) {
+        errEl.textContent = 'Could not load clinic data (' + (body?.error || response?.status || 'error') + '). Please retry.';
+        errEl.hidden = false;
+      }
     }
   } catch (e) { console.warn('refresh snapshot fetch failed:', e); }
-  let accountsRes, notifyRes, auditRes, statusRes, msgRes;
+  let accountsRes, notifyRes, auditRes, statusRes, msgRes, queueCountRes;
   try {
-    [accountsRes, notifyRes, auditRes, statusRes, msgRes] = await Promise.all([
+    [accountsRes, notifyRes, auditRes, statusRes, msgRes, queueCountRes] = await Promise.all([
       fetch('/api/patient-accounts', { headers: headers() }),
       fetch('/api/notifications', { headers: headers() }),
       fetch('/api/audit-logs', { headers: headers() }),
       fetch('/api/system/status', { headers: headers() }),
       currentMemberId ? fetch('/api/staff-messages?memberId=' + currentMemberId, { headers: headers() }) : Promise.resolve(new Response('{}')),
+      fetch('/api/queue', { headers: headers() }),
     ]);
   } catch (e) { console.warn('refresh sub-fetches failed:', e); }
   patientAccounts = accountsRes.ok ? (await accountsRes.json()).accounts || [] : snapshot.patientAccounts || [];
@@ -1473,6 +1787,13 @@ async function refresh() {
   auditLogs = auditRes.ok ? (await auditRes.json()).auditLogs || [] : snapshot.auditLogs || [];
   systemStatus = statusRes.ok ? await statusRes.json() : null;
   staffMessages = msgRes.ok ? (await msgRes.json()).messages || [] : [];
+  if (queueCountRes?.ok) {
+    const queueBody = await queueCountRes.json();
+    const queueEntries = queueBody.queueEntries || queueBody.queue || [];
+    activeWalkInCount = queueEntries.filter((entry) => ['waiting', 'called', 'in_progress'].includes(entry.status)).length;
+  } else {
+    activeWalkInCount = null;
+  }
   render();
   await loadWaitingQueue();
   refreshBroadcastPreview();
@@ -1497,6 +1818,9 @@ async function refreshPatient() {
 async function loadFromToken() {
   // Don't restore session if on activation page
   if (window.location.pathname === '/activate' && new URLSearchParams(window.location.search).get('token')) return;
+  // Keep the public sales/sign-up page public. Authenticated users can open /admin
+  // or their tenant slug to enter the application workspace.
+  if (window.location.pathname === '/' || window.location.pathname === '/register') return;
   if (!token) return;
   if (sessionMode === 'patient') {
     const response = await fetch('/api/patient-auth/me', { headers: headers() });
@@ -1538,13 +1862,15 @@ let currentTenantSlug = '';
 let _slugTimeout = null;
 
 function showView(view) {
-  ['super-admin-view', 'register-view', 'tenant-view', 'dashboard', 'patient-dashboard'].forEach(id => {
+  ['clinic-home-view', 'super-admin-view', 'register-view', 'tenant-view', 'dashboard', 'patient-dashboard'].forEach(id => {
     const el = document.querySelector(`#${id}`);
     if (el) el.hidden = id !== view;
   });
   if (view !== 'dashboard' && view !== 'patient-dashboard') {
     document.querySelector('#app-loading')?.remove();
   }
+  const versionFooter = document.querySelector('#app-version-footer');
+  if (versionFooter) versionFooter.hidden = view === 'clinic-home-view';
   // Hide sidebar on auth pages, show on dashboard
   const isAuth = view !== 'dashboard' && view !== 'patient-dashboard';
   document.querySelector('.sidebar')?.classList.toggle('hidden', isAuth);
@@ -1601,21 +1927,17 @@ function handleRoute() {
     showResetPasswordView(params.get('token'));
     return;
   }
+  if (path === '/') {
+    showView('clinic-home-view');
+    return;
+  }
   if (path === '/register') {
     showView('register-view');
     document.querySelector('#hero-view')?.classList.remove('hero');
     return;
   }
-  if (path === '/') {
-    // If already logged in as super admin, skip login form
-    const savedToken = localStorage.getItem(TOKEN_KEY);
-    const savedTenant = localStorage.getItem(TENANT_KEY);
-    if (savedToken && savedTenant) {
-      showView('dashboard');
-      setSession(savedToken, savedTenant, 'staff');
-      refresh();
-      return;
-    }
+  if (path === '/admin' || path === '/login') {
+    // Admin login. Keep /login as a compatibility alias for the previous entry point.
     showView('super-admin-view');
     return;
   }
@@ -1665,7 +1987,7 @@ document.querySelector('#show-tenant-patient-login')?.addEventListener('click', 
 
 document.querySelector('#login-link-from-register')?.addEventListener('click', (e) => {
   e.preventDefault();
-  navigateTo('/');
+  navigateTo('/admin');
 });
 
 /* ── Super Admin Login ── */
@@ -1775,7 +2097,7 @@ let activationToken = '';
 function showActivateView(token) {
   activationToken = token;
   document.querySelector('#app-loading')?.remove();
-  ['super-admin-view', 'register-view', 'tenant-view', 'dashboard', 'patient-dashboard'].forEach(id => {
+  ['clinic-home-view', 'super-admin-view', 'register-view', 'tenant-view', 'dashboard', 'patient-dashboard'].forEach(id => {
     const el = document.querySelector(`#${id}`);
     if (el) el.hidden = true;
   });
@@ -1821,7 +2143,7 @@ let resetPasswordToken = null;
 
 function showResetPasswordView(token) {
   resetPasswordToken = token;
-  ['super-admin-view', 'register-view', 'tenant-view', 'dashboard', 'patient-dashboard'].forEach(id => {
+  ['clinic-home-view', 'super-admin-view', 'register-view', 'tenant-view', 'dashboard', 'patient-dashboard'].forEach(id => {
     const el = document.querySelector(`#${id}`); if (el) el.hidden = true;
   });
   const view = document.querySelector('#set-password-view'); if (view) view.hidden = false;
@@ -1830,7 +2152,7 @@ function showResetPasswordView(token) {
 }
 
 function showForgotView() {
-  ['super-admin-view', 'tenant-view', 'register-view', 'dashboard', 'patient-dashboard'].forEach(id => {
+  ['clinic-home-view', 'super-admin-view', 'tenant-view', 'register-view', 'dashboard', 'patient-dashboard'].forEach(id => {
     const el = document.querySelector(`#${id}`); if (el) el.hidden = true;
   });
   const view = document.querySelector('#forgot-view'); if (view) view.hidden = false;
@@ -1923,11 +2245,16 @@ async function showSuperAdmin() {
           <span>💰 ₦${t.revenueKobo.toLocaleString()}</span>
           <span>👤 ${t.staffCount} staff</span>
         </div>
+        <div class="sa-tenant-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px" data-tenant-actions="${t.id}">
+          <button type="button" class="secondary-action sa-tenant-toggle" data-tenant-id="${t.id}" data-tenant-status="${t.status}">${t.status === 'suspended' ? 'Enable' : 'Disable'}</button>
+          <button type="button" class="secondary-action sa-tenant-delete" data-tenant-id="${t.id}" data-tenant-slug="${t.slug}">Delete</button>
+        </div>
       </article>
     `).join('');
     // Click handler — get tenant access token then navigate
     grid.querySelectorAll('[data-sa-tenant]').forEach(el => {
-      el.addEventListener('click', async () => {
+      el.addEventListener('click', async (event) => {
+        if (event.target.closest('.sa-tenant-actions')) return;
         const slug = el.dataset.saTenant;
         try {
           const resp = await fetch('/api/super-admin/tenant-access', {
@@ -1943,6 +2270,54 @@ async function showSuperAdmin() {
           }
         } catch (err) {
           alert('Error: ' + err.message);
+        }
+      });
+    });
+    grid.querySelectorAll('.sa-tenant-toggle').forEach(button => {
+      button.addEventListener('click', async (event) => {
+        event.stopPropagation();
+        const tenantId = button.dataset.tenantId;
+        const currentStatus = button.dataset.tenantStatus;
+        const nextStatus = currentStatus === 'suspended' ? 'active' : 'suspended';
+        const action = nextStatus === 'active' ? 'enable' : 'disable';
+        if (!window.confirm(`Are you sure you want to ${action} this tenant?`)) return;
+        button.disabled = true;
+        try {
+          const resp = await fetch(`/api/super-admin/tenants/${encodeURIComponent(tenantId)}`, {
+            method: 'PATCH', headers: { ...headers(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: nextStatus }),
+          });
+          const body = await resp.json().catch(() => ({}));
+          if (!resp.ok || !body.ok) throw new Error(body.error || `Unable to ${action} tenant`);
+          await showSuperAdmin();
+        } catch (err) {
+          button.disabled = false;
+          window.alert(err.message || `Unable to ${action} tenant`);
+        }
+      });
+    });
+    grid.querySelectorAll('.sa-tenant-delete').forEach(button => {
+      button.addEventListener('click', async (event) => {
+        event.stopPropagation();
+        const tenantId = button.dataset.tenantId;
+        const slug = button.dataset.tenantSlug;
+        const confirmation = window.prompt(`Permanent deletion. Type the tenant slug to confirm:\n${slug}`);
+        if (confirmation !== slug) {
+          if (confirmation !== null) window.alert('Deletion cancelled: tenant slug did not match.');
+          return;
+        }
+        button.disabled = true;
+        try {
+          const resp = await fetch(`/api/super-admin/tenants/${encodeURIComponent(tenantId)}`, {
+            method: 'DELETE', headers: { ...headers(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirmSlug: slug }),
+          });
+          const body = await resp.json().catch(() => ({}));
+          if (!resp.ok || !body.ok) throw new Error(body.error || 'Unable to delete tenant');
+          await showSuperAdmin();
+        } catch (err) {
+          button.disabled = false;
+          window.alert(err.message || 'Unable to delete tenant');
         }
       });
     });
@@ -2353,15 +2728,6 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
   const isDoctorRole = ['doctor','radiologist','therapist','lab_technician'].some((r) => currentRoles.includes(r));
   const doctorMemberId = isDoctorRole ? currentMemberId : (data.doctorMemberId || undefined);
   const specialistPayload = buildSpecialistPayload();
-  const consultationPrescription = {
-    medication: String(data.consultMedication || '').trim(),
-    dosage: data.consultDosage || undefined,
-    frequency: data.consultFrequency || undefined,
-    duration: data.consultDuration || undefined,
-    quantity: data.consultQuantity ? Number(data.consultQuantity) : 1,
-    instructions: data.consultInstructions || undefined,
-    inventoryItemId: data.consultInventoryItemId || undefined,
-  };
   const result = await submitOrQueue(event.target, {
     entityType: 'encounter',
     endpoint: '/api/encounters',
@@ -2381,16 +2747,19 @@ document.querySelector('#encounter-form').addEventListener('submit', async (even
   if (result.ok) {
     const encounterId = result.body?.encounter?.id;
     let successMessage = 'Consultation saved.';
-    if (consultationPrescription.medication && encounterId) {
-      const rxResponse = await fetch('/api/prescriptions', { method: 'POST', headers: headers(), body: JSON.stringify({ tenantId, encounterId, patientId, notes: consultationPrescription.instructions, items: [{ ...consultationPrescription }] }) });
+    if (consultationRxItems.length && encounterId) {
+      const rxResponse = await fetch('/api/prescriptions', { method: 'POST', headers: headers(), body: JSON.stringify({ tenantId, encounterId, patientId, notes: consultationRxItems.map((it) => it.instructions).filter(Boolean).join(' | ') || undefined, items: consultationRxItems }) });
       const rxBody = await rxResponse.json().catch(() => ({}));
       if (!rxResponse.ok) showErrorToast('Consultation saved, but the prescription could not be saved.');
       else {
         const issueResponse = await fetch(`/api/prescriptions/${rxBody.prescription?.id}/issue`, { method: 'POST', headers: headers(), body: '{}' });
         if (!issueResponse.ok) showErrorToast('Consultation saved, but the prescription could not be issued to Pharmacy.');
-        else successMessage = 'Consultation and prescription sent to Pharmacy.';
+        else successMessage = `Consultation and ${consultationRxItems.length} prescription item${consultationRxItems.length === 1 ? '' : 's'} sent to Pharmacy.`;
       }
     }
+    consultationRxItems = [];
+    renderConsultRxItems();
+    clearConsultDraft();
     if (activeQueueEntryId && encounterId) {
       await fetch(`/api/queue/${activeQueueEntryId}/status`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'in_progress', consultationId: result.body.encounter.id }) });
     }
@@ -2660,6 +3029,7 @@ document.addEventListener('click', async (event) => {
       renderPatientAutocomplete('encounter-patient-ac', 'patientId', body.queueEntry.patientId);
       renderEncounterHistory(body.queueEntry.patientId);
       refreshEncounterContext();
+      clearConsultDraft(); // Claiming a new patient starts a fresh consultation draft
     }
     return;
   }
@@ -3998,7 +4368,7 @@ document.querySelector('#inventory-stock-in-form')?.addEventListener('submit', a
 document.querySelector('#inventory-stock-out-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const data = inventoryFormData(e.target);
-  const ok = await postInventoryMovement(data, data.movementType === 'usage' ? 'Department usage recorded' : 'Dispense recorded');
+  const ok = await postInventoryMovement(data, data.movementType === 'usage' ? 'Clinical / department use recorded — stock reduced immediately, no invoice created' : 'Manual pharmacy issue recorded — stock reduced immediately, no invoice created');
   if (ok) e.target.reset();
 });
 
@@ -4122,6 +4492,52 @@ document.addEventListener('click', async (e) => {
   }
   if (refCancelId) {
     await fetch(`/api/referrals/${refCancelId}`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'cancelled' }) });
+    await refresh();
+  }
+  const crReleaseId = e.target.closest('[data-cr-release]')?.dataset?.crRelease;
+  const crCloseId = e.target.closest('[data-cr-close]')?.dataset?.crClose;
+  const crCancelId = e.target.closest('[data-cr-cancel]')?.dataset?.crCancel;
+  if (crReleaseId) {
+    const card = e.target.closest('.card-rich');
+    const items = [];
+    card.querySelectorAll('.cr-rel-qty').forEach((input) => {
+      const qty = parseInt(input.value, 10);
+      if (qty > 0) items.push({ inventoryItemId: input.dataset.item, qtyReleased: qty });
+    });
+    if (!items.length) { showError('Enter release quantities first.'); return; }
+    const response = await fetch(`/api/clinical-requests/${crReleaseId}/release`, { method: 'POST', headers: headers(), body: JSON.stringify({ items }) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) { showError(result.error || 'Could not release items.'); return; }
+    showSuccessToast('Items released to the requesting team. Stock reduces when usage is recorded.');
+    await refresh();
+  }
+  if (crCloseId) {
+    const card = e.target.closest('.card-rich');
+    const items = [];
+    let valid = true;
+    card.querySelectorAll('.cr-close-grid').forEach((grid) => {
+      const used = parseInt(grid.querySelector('.cr-use-qty')?.value || '0', 10);
+      const ret = parseInt(grid.querySelector('.cr-ret-qty')?.value || '0', 10);
+      const waste = parseInt(grid.querySelector('.cr-waste-qty')?.value || '0', 10);
+      const itemId = grid.querySelector('.cr-use-qty')?.dataset.item;
+      const max = parseInt(grid.querySelector('.cr-use-qty')?.max || '0', 10);
+      if (used + ret + waste !== max) { valid = false; return; }
+      items.push({ inventoryItemId: itemId, qtyUsed: used, qtyReturned: ret, qtyWasted: waste });
+    });
+    if (!valid) { showError('Used + returned + wasted must equal released quantity for every item.'); return; }
+    if (!items.length) { showError('No close quantities to record.'); return; }
+    const response = await fetch(`/api/clinical-requests/${crCloseId}/close`, { method: 'POST', headers: headers(), body: JSON.stringify({ items }) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) { showError(result.error || 'Could not close clinical request.'); return; }
+    showSuccessToast(`Clinical request closed. Invoice ${result.invoice?.invoiceNumber || ''} created (used items only). Stock reduced for used/wasted; returned items restocked.`);
+    await refresh();
+  }
+  if (crCancelId) {
+    if (!confirm('Cancel this clinical request?')) return;
+    const response = await fetch(`/api/clinical-requests/${crCancelId}/cancel`, { method: 'POST', headers: headers(), body: '{}' });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) { showError(result.error || 'Could not cancel clinical request.'); return; }
+    showSuccessToast('Clinical request cancelled.');
     await refresh();
   }
 });
@@ -4548,7 +4964,9 @@ document.addEventListener('click', async (e) => {
 loadFromToken();
 bindOfflineControls();
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').catch(() => {});
+  // TASK-039: register with updateViaCache:'none' so the SW script byte-for-byte
+  // check always fetches the latest worker (never a stale 14400s-cached shell).
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
 }
 window.addEventListener('online', async () => {
   try {

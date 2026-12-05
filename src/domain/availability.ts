@@ -35,6 +35,14 @@ export function resolveDurationMinutes(input: { serviceId?: string; serviceName:
   return byName?.durationMinutes ?? 30;
 }
 
+export function resolveDurationForServices(serviceIds: string[] | undefined, fallbackName: string, services: Service[]): number {
+  if (!serviceIds?.length) return resolveDurationMinutes({ serviceName: fallbackName }, services);
+  const durations = serviceIds
+    .map((serviceId) => services.find((item) => item.id === serviceId && item.active)?.durationMinutes)
+    .filter((duration): duration is number => typeof duration === 'number');
+  return durations.length === serviceIds.length ? durations.reduce((sum, duration) => sum + duration, 0) : resolveDurationMinutes({ serviceName: fallbackName }, services);
+}
+
 export function assertDoctorForBooking(doctor: Member | undefined, branchId: string): Member {
   if (!doctor || doctor.status !== 'active') throw httpError('INVALID_DOCTOR', 404);
   if (!isBookableDoctor(doctor)) throw httpError('INVALID_DOCTOR', 400);

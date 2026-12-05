@@ -5,6 +5,8 @@ import type {
   QueueEntry,
   Branch,
   ClinicSettings,
+  ClinicalRequest,
+  ClinicalRequestItem,
   DoctorSchedule,
   Encounter,
   InventoryItem,
@@ -43,6 +45,9 @@ import type {
   QueueEntryInput,
   QueueListFilters,
   BranchInput,
+  ClinicalRequestInput,
+  ClinicalRequestReleaseItem,
+  ClinicalRequestCloseItem,
   ClinicRepository,
   DoctorScheduleInput,
   EncounterInput,
@@ -76,6 +81,43 @@ function dateOnly(value: Date | string): string {
   const month = String(value.getMonth() + 1).padStart(2, '0');
   const day = String(value.getDate()).padStart(2, '0');
   return `${value.getFullYear()}-${month}-${day}`;
+}
+
+function mapClinicalRequestItem(row: pg.QueryResultRow): ClinicalRequestItem {
+  return {
+    inventoryItemId: row.inventory_item_id,
+    itemName: row.item_name,
+    unit: row.unit ?? undefined,
+    unitPriceKobo: row.unit_price_kobo ?? 0,
+    qtyRequested: row.qty_requested,
+    qtyApproved: row.qty_approved,
+    qtyReleased: row.qty_released,
+    qtyUsed: row.qty_used,
+    qtyReturned: row.qty_returned,
+    qtyWasted: row.qty_wasted,
+    batchId: row.batch_id ?? undefined,
+  };
+}
+
+function mapClinicalRequest(row: pg.QueryResultRow): ClinicalRequest {
+  return {
+    id: row.id,
+    tenantId: row.tenant_id,
+    branchId: row.branch_id,
+    patientId: row.patient_id,
+    encounterId: row.encounter_id ?? undefined,
+    requesterMemberId: row.requester_member_id,
+    approvedByMemberId: row.approved_by_member_id ?? undefined,
+    procedureNotes: row.procedure_notes ?? undefined,
+    items: Array.isArray(row.items) ? row.items.map(mapClinicalRequestItem) : [],
+    status: row.status,
+    invoiceId: row.invoice_id ?? undefined,
+    approvedAt: row.approved_at ? iso(row.approved_at) : undefined,
+    releasedAt: row.released_at ? iso(row.released_at) : undefined,
+    closedAt: row.closed_at ? iso(row.closed_at) : undefined,
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
+  };
 }
 
 function mapTenant(row: pg.QueryResultRow): Tenant {
@@ -170,6 +212,7 @@ function mapAppointment(row: pg.QueryResultRow): Appointment {
     branchId: row.branch_id,
     patientId: row.patient_id,
     doctorMemberId: row.doctor_member_id ?? undefined,
+    serviceIds: row.service_ids ?? undefined,
     serviceName: row.service_name,
     startsAt: iso(row.starts_at),
     status: row.status,
@@ -244,6 +287,7 @@ function mapInvoice(row: pg.QueryResultRow): Invoice {
     patientId: row.patient_id,
     appointmentId: row.appointment_id ?? undefined,
     encounterId: row.encounter_id ?? undefined,
+    clinicalRequestId: row.clinical_request_id ?? undefined,
     invoiceNumber: row.invoice_number,
     lines: row.lines ?? [],
     subtotalKobo: row.subtotal_kobo,
@@ -584,6 +628,12 @@ export class PostgresClinicRepository implements ClinicRepository {
     return mapTenant(result.rows[0]);
   }
 
+  async deleteTenant(tenantId: string): Promise<void> {
+    const current = await this.getTenant(tenantId);
+    if (!current) throw notFound('TENANT_NOT_FOUND');
+    await this.pool.query('DELETE FROM tenants WHERE id = $1', [tenantId]);
+  }
+
   async listBranches(tenantId: string): Promise<Branch[]> {
     const result = await this.pool.query('SELECT * FROM branches WHERE tenant_id = $1 ORDER BY created_at', [tenantId]);
     return result.rows.map(mapBranch);
@@ -786,9 +836,9 @@ export class PostgresClinicRepository implements ClinicRepository {
     if (!patient) throw notFound('PATIENT_NOT_FOUND');
     await assertAppointmentFits(this, input);
     const result = await this.pool.query(
-      `INSERT INTO appointments (tenant_id, branch_id, patient_id, doctor_member_id, service_name, starts_at, status, notes)
-       VALUES ($1, $2, $3, $4, $5, $6, 'requested', $7) RETURNING *`,
-      [input.tenantId, input.branchId, input.patientId, input.doctorMemberId ?? null, input.serviceName, input.startsAt, input.notes ?? null],
+      `INSERT INTO appointments (tenant_id, branch_id, patient_id, doctor_member_id, service_ids, service_name, starts_at, status, notes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'requested', $8) RETURNING *`,
+      [input.tenantId, input.branchId, input.patientId, input.doctorMemberId ?? null, input.serviceIds?.length ? input.serviceIds : null, input.serviceName, input.startsAt, input.notes ?? null],
     );
     return mapAppointment(result.rows[0]);
   }
@@ -922,6 +972,7 @@ export class PostgresClinicRepository implements ClinicRepository {
       inventoryItems: await this.listInventoryItems(tenantId),
       inventoryBatches: await this.listInventoryBatches(tenantId),
       inventoryMovements: await this.listInventoryMovements(tenantId),
+      clinicalRequests: await this.listClinicalRequests(tenantId),
       suppliers: await this.listSuppliers(tenantId),
       walletTransactions: await this.getWalletTransactions(tenantId),
       offlineSync: true,
@@ -1252,9 +1303,9 @@ export class PostgresClinicRepository implements ClinicRepository {
       inventoryDeductions.push({ itemId: item.id, name: item.name, quantity: line.quantity, unitPriceKobo: line.unitPriceKobo, deducted: false });
     }
     const result = await this.pool.query(
-      `INSERT INTO invoices (tenant_id, branch_id, patient_id, appointment_id, encounter_id, invoice_number, lines, subtotal_kobo, discount_kobo, tax_kobo, total_kobo, amount_paid_kobo, hmo_coverage_kobo, hmo_insurance_id, currency, status, inventory_deductions)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
-      [input.tenantId, input.branchId, input.patientId, input.appointmentId ?? null, input.encounterId ?? null, invoiceNumber, JSON.stringify(input.lines), totals.subtotalKobo, totals.discountKobo, totals.taxKobo, totals.totalKobo, totals.amountPaidKobo, input.hmoCoverageKobo ?? 0, input.hmoInsuranceId ?? null, input.currency ?? 'NGN', totals.status, JSON.stringify(inventoryDeductions)],
+      `INSERT INTO invoices (tenant_id, branch_id, patient_id, appointment_id, encounter_id, clinical_request_id, invoice_number, lines, subtotal_kobo, discount_kobo, tax_kobo, total_kobo, amount_paid_kobo, hmo_coverage_kobo, hmo_insurance_id, currency, status, inventory_deductions)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *`,
+      [input.tenantId, input.branchId, input.patientId, input.appointmentId ?? null, input.encounterId ?? null, input.clinicalRequestId ?? null, invoiceNumber, JSON.stringify(input.lines), totals.subtotalKobo, totals.discountKobo, totals.taxKobo, totals.totalKobo, totals.amountPaidKobo, input.hmoCoverageKobo ?? 0, input.hmoInsuranceId ?? null, input.currency ?? 'NGN', totals.status, JSON.stringify(inventoryDeductions)],
     );
     return mapInvoice(result.rows[0]);
   }
@@ -1973,6 +2024,274 @@ export class PostgresClinicRepository implements ClinicRepository {
       [input.tenantId, input.name, input.phone ?? null, input.email ?? null],
     );
     return mapSupplier(result.rows[0]);
+  }
+
+  async listClinicalRequests(tenantId: string, filters?: { patientId?: string; status?: ClinicalRequest['status'] }): Promise<ClinicalRequest[]> {
+    const result = await this.pool.query(
+      `SELECT cr.*, COALESCE(json_agg(ci.* ORDER BY ci.created_at) FILTER (WHERE ci.id IS NOT NULL), '[]') AS items
+       FROM clinical_requests cr
+       LEFT JOIN clinical_request_items ci ON ci.clinical_request_id = cr.id
+       WHERE cr.tenant_id = $1
+         AND ($2::uuid IS NULL OR cr.patient_id = $2)
+         AND ($3::text IS NULL OR cr.status = $3)
+       GROUP BY cr.id
+       ORDER BY cr.created_at DESC`,
+      [tenantId, filters?.patientId ?? null, filters?.status ?? null],
+    );
+    return result.rows.map(mapClinicalRequest);
+  }
+
+  async getClinicalRequest(requestId: string): Promise<ClinicalRequest | undefined> {
+    const result = await this.pool.query(
+      `SELECT cr.*, COALESCE(json_agg(ci.* ORDER BY ci.created_at) FILTER (WHERE ci.id IS NOT NULL), '[]') AS items
+       FROM clinical_requests cr
+       LEFT JOIN clinical_request_items ci ON ci.clinical_request_id = cr.id
+       WHERE cr.id = $1
+       GROUP BY cr.id`,
+      [requestId],
+    );
+    return result.rows[0] ? mapClinicalRequest(result.rows[0]) : undefined;
+  }
+
+  async createClinicalRequest(input: ClinicalRequestInput): Promise<ClinicalRequest> {
+    // Auto-approval model: the requester records who they are; the request is born
+    // approved so it flows straight to Store. The audit log entry (written by the
+    // route) records the requester as the actor, and approved_by_member_id keeps the
+    // trail on the record itself.
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const tenant = await this.getTenant(input.tenantId);
+      if (!tenant) throw notFound('TENANT_NOT_FOUND');
+      const branch = await this.getBranch(input.branchId);
+      if (!branch || branch.tenantId !== input.tenantId) throw notFound('BRANCH_NOT_FOUND');
+      const patient = await this.getPatient(input.patientId);
+      if (!patient || patient.tenantId !== input.tenantId) throw notFound('PATIENT_NOT_FOUND');
+      const items = await this.listInventoryItems(input.tenantId);
+      const snapshotItems: ClinicalRequestItem[] = input.items.map((item) => {
+        const inv = items.find((i) => i.id === item.inventoryItemId);
+        if (!inv) throw notFound(`INVENTORY_ITEM_NOT_FOUND: ${item.inventoryItemId}`);
+        if (item.qtyRequested <= 0) throw httpError('QUANTITY_MUST_BE_POSITIVE', 400);
+        return {
+          inventoryItemId: inv.id,
+          itemName: inv.name,
+          unit: inv.unit,
+          unitPriceKobo: inv.sellingPriceKobo ?? 0,
+          qtyRequested: item.qtyRequested,
+          qtyApproved: item.qtyRequested, // auto-approval
+          qtyReleased: 0,
+          qtyUsed: 0,
+          qtyReturned: 0,
+          qtyWasted: 0,
+        };
+      });
+      const approvedAt = new Date().toISOString();
+      const requestResult = await client.query(
+        `INSERT INTO clinical_requests (tenant_id, branch_id, patient_id, encounter_id, requester_member_id, approved_by_member_id, procedure_notes, status, approved_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,'approved',$8) RETURNING *`,
+        [input.tenantId, input.branchId, input.patientId, input.encounterId ?? null, input.requesterMemberId, input.requesterMemberId, input.procedureNotes ?? null, approvedAt],
+      );
+      const request = requestResult.rows[0];
+      for (const snap of snapshotItems) {
+        await client.query(
+          `INSERT INTO clinical_request_items (clinical_request_id, inventory_item_id, item_name, unit, unit_price_kobo, qty_requested, qty_approved)
+           VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+          [request.id, snap.inventoryItemId, snap.itemName, snap.unit ?? null, snap.unitPriceKobo, snap.qtyRequested, snap.qtyApproved],
+        );
+      }
+      await client.query('COMMIT');
+      const created = await this.getClinicalRequest(request.id);
+      if (!created) throw notFound('CLINICAL_REQUEST_NOT_FOUND');
+      return created;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async releaseClinicalRequest(requestId: string, items: ClinicalRequestReleaseItem[]): Promise<ClinicalRequest> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const requestResult = await client.query(
+        'SELECT * FROM clinical_requests WHERE id = $1 FOR UPDATE',
+        [requestId],
+      );
+      const row = requestResult.rows[0];
+      if (!row) throw notFound('CLINICAL_REQUEST_NOT_FOUND');
+      if (row.status === 'closed' || row.status === 'cancelled') throw httpError('CLINICAL_REQUEST_NOT_ACTIVE', 409);
+      const current = mapClinicalRequest({ ...row, items: [] });
+      const itemRows = await client.query(
+        'SELECT * FROM clinical_request_items WHERE clinical_request_id = $1 FOR UPDATE',
+        [requestId],
+      );
+      const itemMap = new Map(itemRows.rows.map((r) => [r.inventory_item_id, r]));
+      let allReleased = true;
+      for (const release of items) {
+        const target = itemMap.get(release.inventoryItemId);
+        if (!target) throw notFound(`CLINICAL_REQUEST_ITEM_NOT_FOUND: ${release.inventoryItemId}`);
+        if (release.qtyReleased < 0 || release.qtyReleased > target.qty_approved - target.qty_released) {
+          throw httpError('RELEASE_QUANTITY_INVALID', 400);
+        }
+        const newReleased = target.qty_released + release.qtyReleased;
+        await client.query(
+          'UPDATE clinical_request_items SET qty_released = $1, updated_at = now() WHERE id = $2',
+          [newReleased, target.id],
+        );
+        if (newReleased < target.qty_approved) allReleased = false;
+      }
+      const status = allReleased ? 'released' : 'partially_released';
+      const releasedAt = status === 'released' ? new Date().toISOString() : null;
+      await client.query(
+        'UPDATE clinical_requests SET status = $2, released_at = COALESCE(released_at, $3), updated_at = now() WHERE id = $1',
+        [requestId, status, releasedAt],
+      );
+      await client.query('COMMIT');
+      const updated = await this.getClinicalRequest(requestId);
+      if (!updated) throw notFound('CLINICAL_REQUEST_NOT_FOUND');
+      return updated;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Close = record actual use: stock moves NOW (usage for used, usage/adjustment for
+   *  wasted, return for returned); invoice is created from USED quantities; the invoice's
+   *  inventory_deductions are marked deducted so payment approval will NOT deduct again. */
+  async closeClinicalRequest(
+    requestId: string,
+    items: ClinicalRequestCloseItem[],
+    closedByMemberId: string,
+  ): Promise<{ request: ClinicalRequest; invoice: Invoice }> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const requestResult = await client.query(
+        'SELECT * FROM clinical_requests WHERE id = $1 FOR UPDATE',
+        [requestId],
+      );
+      const row = requestResult.rows[0];
+      if (!row) throw notFound('CLINICAL_REQUEST_NOT_FOUND');
+      if (row.status !== 'released' && row.status !== 'partially_released') {
+        throw httpError('CLINICAL_REQUEST_NOT_RELEASED', 409);
+      }
+      const itemRows = await client.query(
+        'SELECT * FROM clinical_request_items WHERE clinical_request_id = $1 FOR UPDATE',
+        [requestId],
+      );
+      const itemMap = new Map(itemRows.rows.map((r) => [r.inventory_item_id, r]));
+      const closeMap = new Map(items.map((i) => [i.inventoryItemId, i]));
+      const inventoryRows = await client.query(
+        'SELECT * FROM inventory_items WHERE tenant_id = $1 FOR UPDATE',
+        [row.tenant_id],
+      );
+      const invMap = new Map(inventoryRows.rows.map((r) => [r.id, r]));
+      const invoiceLines: any[] = [];
+      const inventoryDeductions: any[] = [];
+      for (const itemRow of itemRows.rows) {
+        const close = closeMap.get(itemRow.inventory_item_id);
+        if (!close) continue;
+        if (close.qtyUsed < 0 || close.qtyReturned < 0 || close.qtyWasted < 0) throw httpError('CLOSE_QUANTITY_INVALID', 400);
+        if (close.qtyUsed + close.qtyReturned + close.qtyWasted !== itemRow.qty_released) {
+          throw httpError('CLOSE_QUANTITY_MISMATCH', 400);
+        }
+        const inv = invMap.get(itemRow.inventory_item_id);
+        if (!inv) throw notFound('INVENTORY_ITEM_NOT_FOUND');
+        const reference = `CLINICAL-${requestId}`;
+        // Used: reduce stock (billable)
+        if (close.qtyUsed > 0) {
+          if (inv.current_stock < close.qtyUsed) throw httpError('INSUFFICIENT_STOCK', 409);
+          const newStock = inv.current_stock - close.qtyUsed;
+          await client.query(
+            'UPDATE inventory_items SET current_stock = $2, updated_at = now() WHERE id = $1',
+            [inv.id, newStock],
+          );
+          await client.query(
+            `INSERT INTO inventory_movements (tenant_id, item_id, movement_type, quantity, reference, reason, notes, previous_quantity, new_quantity, created_by_member_id)
+             VALUES ($1,$2,'usage',$3,$4,$5,$6,$7,$8,$9)`,
+            [row.tenant_id, inv.id, close.qtyUsed, reference, 'Clinical request — used in procedure', null, inv.current_stock, newStock, closedByMemberId],
+          );
+          invoiceLines.push({ description: itemRow.item_name, quantity: close.qtyUsed, unitPriceKobo: itemRow.unit_price_kobo, inventoryItemId: inv.id });
+          inventoryDeductions.push({ itemId: inv.id, name: itemRow.item_name, quantity: close.qtyUsed, unitPriceKobo: itemRow.unit_price_kobo, deducted: true });
+        }
+        // Wasted: reduce stock (consumed, not billable)
+        if (close.qtyWasted > 0) {
+          if (inv.current_stock < close.qtyWasted) throw httpError('INSUFFICIENT_STOCK', 409);
+          const newStock = inv.current_stock - close.qtyWasted;
+          await client.query(
+            'UPDATE inventory_items SET current_stock = $2, updated_at = now() WHERE id = $1',
+            [inv.id, newStock],
+          );
+          await client.query(
+            `INSERT INTO inventory_movements (tenant_id, item_id, movement_type, quantity, reference, reason, notes, previous_quantity, new_quantity, created_by_member_id)
+             VALUES ($1,$2,'usage',$3,$4,$5,$6,$7,$8,$9)`,
+            [row.tenant_id, inv.id, close.qtyWasted, reference, 'Clinical request — wasted/damaged (not billed)', null, inv.current_stock, newStock, closedByMemberId],
+          );
+        }
+        // Returned: restock
+        if (close.qtyReturned > 0) {
+          const newStock = inv.current_stock + close.qtyReturned;
+          await client.query(
+            'UPDATE inventory_items SET current_stock = $2, updated_at = now() WHERE id = $1',
+            [inv.id, newStock],
+          );
+          await client.query(
+            `INSERT INTO inventory_movements (tenant_id, item_id, movement_type, quantity, reference, reason, notes, previous_quantity, new_quantity, created_by_member_id)
+             VALUES ($1,$2,'return',$3,$4,$5,$6,$7,$8,$9)`,
+            [row.tenant_id, inv.id, close.qtyReturned, reference, 'Clinical request — unused return', null, inv.current_stock, newStock, closedByMemberId],
+          );
+        }
+      }
+      // Persist updated close quantities on the request items
+      for (const itemRow of itemRows.rows) {
+        const close = closeMap.get(itemRow.inventory_item_id);
+        if (!close) continue;
+        await client.query(
+          `UPDATE clinical_request_items SET qty_used = $2, qty_returned = $3, qty_wasted = $4, updated_at = now() WHERE id = $1`,
+          [itemRow.id, close.qtyUsed, close.qtyReturned, close.qtyWasted],
+        );
+      }
+      // Invoice built from USED quantities; deduction already applied at close.
+      const totals = finalizeInvoiceFields({ lines: invoiceLines, discountKobo: 0, taxKobo: 0 });
+      const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
+      const closedAt = new Date().toISOString();
+      const invoiceResult = await client.query(
+        `INSERT INTO invoices (tenant_id, branch_id, patient_id, encounter_id, clinical_request_id, invoice_number, lines, subtotal_kobo, discount_kobo, tax_kobo, total_kobo, amount_paid_kobo, hmo_coverage_kobo, currency, status, inventory_deductions)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,0,$9,0,0,'NGN','draft',$10) RETURNING *`,
+        [row.tenant_id, row.branch_id, row.patient_id, row.encounter_id ?? null, requestId, invoiceNumber, JSON.stringify(invoiceLines), totals.subtotalKobo, totals.totalKobo, JSON.stringify(inventoryDeductions)],
+      );
+      await client.query(
+        'UPDATE clinical_requests SET status = $2, invoice_id = $3, closed_at = $4, updated_at = now() WHERE id = $1',
+        [requestId, 'closed', invoiceResult.rows[0].id, closedAt],
+      );
+      await client.query('COMMIT');
+      const updated = await this.getClinicalRequest(requestId);
+      if (!updated) throw notFound('CLINICAL_REQUEST_NOT_FOUND');
+      return { request: updated, invoice: mapInvoice(invoiceResult.rows[0]) };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async cancelClinicalRequest(requestId: string): Promise<ClinicalRequest> {
+    const request = await this.getClinicalRequest(requestId);
+    if (!request) throw notFound('CLINICAL_REQUEST_NOT_FOUND');
+    if (request.status === 'closed') throw httpError('CLINICAL_REQUEST_CLOSED', 409);
+    await this.pool.query(
+      'UPDATE clinical_requests SET status = $2, updated_at = now() WHERE id = $1',
+      [requestId, 'cancelled'],
+    );
+    const updated = await this.getClinicalRequest(requestId);
+    if (!updated) throw notFound('CLINICAL_REQUEST_NOT_FOUND');
+    return updated;
   }
 
   async close(): Promise<void> {

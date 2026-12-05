@@ -4,6 +4,7 @@ import type {
   QueueEntry,
   Branch,
   ClinicSettings,
+  ClinicalRequest,
   DoctorSchedule,
   Encounter,
   EncounterVitals,
@@ -117,6 +118,7 @@ export interface AppointmentInput {
   serviceName: string;
   doctorMemberId?: string;
   serviceId?: string;
+  serviceIds?: string[];
   notes?: string;
 }
 
@@ -225,12 +227,40 @@ export interface PrescriptionInput {
 
 export type PrescriptionPatch = Partial<Pick<Prescription, 'items' | 'notes' | 'doctorMemberId'>>;
 
+export interface ClinicalRequestItemInput {
+  inventoryItemId: string;
+  qtyRequested: number;
+}
+
+export interface ClinicalRequestInput {
+  tenantId: string;
+  branchId: string;
+  patientId: string;
+  encounterId?: string;
+  requesterMemberId: string;
+  procedureNotes?: string;
+  items: ClinicalRequestItemInput[];
+}
+
+export interface ClinicalRequestReleaseItem {
+  inventoryItemId: string;
+  qtyReleased: number;
+}
+
+export interface ClinicalRequestCloseItem {
+  inventoryItemId: string;
+  qtyUsed: number;
+  qtyReturned: number;
+  qtyWasted: number;
+}
+
 export interface InvoiceInput {
   tenantId: string;
   branchId: string;
   patientId: string;
   appointmentId?: string;
   encounterId?: string;
+  clinicalRequestId?: string;
   lines: InvoiceLine[];
   discountKobo?: number;
   taxKobo?: number;
@@ -268,6 +298,7 @@ export interface ClinicRepository {
   getTenant(tenantId: string): Promise<Tenant | undefined>;
   createTenant(input: TenantInput): Promise<Tenant>;
   updateTenant(tenantId: string, patch: Partial<Pick<Tenant, 'name' | 'status' | 'slug'>>): Promise<Tenant>;
+  deleteTenant(tenantId: string): Promise<void>;
 
   listBranches(tenantId: string): Promise<Branch[]>;
   getBranch(branchId: string): Promise<Branch | undefined>;
@@ -453,6 +484,21 @@ export interface ClinicRepository {
   listInventoryBatches(tenantId: string, itemId?: string): Promise<InventoryBatch[]>;
   listSuppliers(tenantId: string): Promise<Supplier[]>;
   createSupplier(input: SupplierInput): Promise<Supplier>;
+
+  // Clinical Requests (procedure consumables)
+  listClinicalRequests(tenantId: string, filters?: { patientId?: string; status?: ClinicalRequest['status'] }): Promise<ClinicalRequest[]>;
+  getClinicalRequest(requestId: string): Promise<ClinicalRequest | undefined>;
+  createClinicalRequest(input: ClinicalRequestInput): Promise<ClinicalRequest>;
+  /** Store releases approved quantities (no stock movement yet). */
+  releaseClinicalRequest(requestId: string, items: ClinicalRequestReleaseItem[]): Promise<ClinicalRequest>;
+  /** Requester closes: records used/returned/wasted, moves stock (usage/return),
+   *  and creates the invoice from USED quantities only. */
+  closeClinicalRequest(
+    requestId: string,
+    items: ClinicalRequestCloseItem[],
+    closedByMemberId: string,
+  ): Promise<{ request: ClinicalRequest; invoice: Invoice }>;
+  cancelClinicalRequest(requestId: string): Promise<ClinicalRequest>;
 
   // Settings
   getSettings(tenantId: string): Promise<ClinicSettings | null>;

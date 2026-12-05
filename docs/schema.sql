@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   branch_id uuid NOT NULL REFERENCES branches(id) ON DELETE CASCADE,
   patient_id uuid NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
   doctor_member_id uuid REFERENCES tenant_memberships(id) ON DELETE SET NULL,
+  service_ids uuid[],
   service_name text NOT NULL,
   starts_at timestamptz NOT NULL,
   status appointment_status NOT NULL DEFAULT 'requested',

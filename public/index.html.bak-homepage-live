@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clinicapp.ng | Clinic management software for growing healthcare practices</title>
+  <meta name="description" content="Clinicapp.ng brings patient records, appointments, clinical workflows, billing, inventory, messaging and patient access into one clinic operations workspace.">
+  <meta property="og:title" content="Clinicapp.ng | Run your clinic from one connected workspace">
+  <meta property="og:description" content="A practical clinic operations platform for appointments, patients, clinical care, billing, inventory, communication and patient portals.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://clinicapp.ng/">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%233c2dc4'/></svg>" />
+  <link rel="stylesheet" href="/style.css?v=78" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+<script src="/mobile-fix.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <!-- Loading screen — hidden by handleRoute() on first run -->
+    <div id="app-loading" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;z-index:999999">
+      <div style="text-align:center">
+        <div class="brand-mark" style="width:48px;height:48px;margin:0 auto 16px"></div>
+        <div style="width:200px;height:4px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin:0 auto">
+          <div style="width:30%;height:100%;background:#6C5CE7;border-radius:4px;animation:loadPulse 1.2s ease-in-out infinite"></div>
+        </div>
+      </div>
+    </div>
+    <style>@keyframes loadPulse{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}</style>
+
+    <!-- Public marketing homepage — / -->
+    <section class="clinic-home" id="clinic-home-view" hidden>
+      <header class="clinic-home-nav">
+        <a class="clinic-brand" href="/" aria-label="Clinicapp.ng home">
+          <span class="clinic-brand-mark" aria-hidden="true">+</span>
+          <span>Clinicapp<span>.ng</span></span>
+        </a>
+        <nav class="clinic-home-links" aria-label="Main navigation">
+          <a href="#clinic-modules">Platform</a>
+          <a href="#clinic-workflows">How it works</a>
+          <a href="#clinic-faq">FAQs</a>
+        </nav>
+        <div class="clinic-nav-actions">
+          <a href="/admin" class="clinic-nav-login">Sign in</a>
+          <a href="/register" class="clinic-nav-cta">Set up your clinic</a>
+        </div>
+      </header>
+
+      <main>
+        <section class="clinic-hero" id="clinic-top">
+          <div class="clinic-hero-copy">
+            <p class="clinic-eyebrow"><span class="clinic-eyebrow-dot"></span> Clinic operations, without the chaos</p>
+            <h1>Run your clinic from one calm, connected workspace.</h1>
+            <p class="clinic-hero-lead">Clinicapp.ng brings patient records, appointments, clinical notes, billing, inventory, team workflows and patient access into one practical system built for growing clinics.</p>
+            <div class="clinic-hero-actions">
+              <a class="clinic-primary-btn" href="/register">Create your clinic workspace <span aria-hidden="true">→</span></a>
+              <a class="clinic-secondary-btn" href="https://wa.me/2348141041881?text=I%27d%20like%20a%20Clinicapp.ng%20walkthrough" target="_blank" rel="noopener">Book a walkthrough</a>
+            </div>
+            <p class="clinic-hero-note">For medical, dental, diagnostic and specialist clinics. Start with the workflows you need and grow from there.</p>
+          </div>
+          <div class="clinic-product-preview" aria-label="Clinicapp.ng workspace preview">
+            <div class="clinic-preview-topbar"><span class="preview-dot purple"></span><span class="preview-dot cyan"></span><span class="preview-dot green"></span><span class="preview-title">Clinic overview</span><span class="preview-live">● LIVE WORKSPACE</span></div>
+            <div class="clinic-preview-body">
+              <aside class="clinic-preview-sidebar"><strong>Clinicapp</strong><span class="preview-active">Overview</span><span>Appointments</span><span>Patients</span><span>Clinical care</span><span>Billing</span><span>Inventory</span></aside>
+              <div class="clinic-preview-main">
+                <div class="preview-heading"><div><small>YOUR CLINIC WORKSPACE</small><h2>Today's operations</h2></div><span class="preview-date">All branches ▾</span></div>
+                <div class="preview-stat-grid"><div><small>Appointments</small><strong>Manage the day</strong><span class="preview-line purple-line"></span></div><div><small>Patient records</small><strong>One shared record</strong><span class="preview-line cyan-line"></span></div><div><small>Team access</small><strong>Role controlled</strong><span class="preview-line green-line"></span></div></div>
+                <div class="preview-lower"><div class="preview-panel"><div class="preview-panel-head"><strong>Clinic workflow</strong><span>View all →</span></div><div class="preview-row"><i class="preview-icon purple-bg">↗</i><span><b>Appointments & queues</b><small>Keep the front desk moving</small></span><em>Ready</em></div><div class="preview-row"><i class="preview-icon cyan-bg">✓</i><span><b>Consultations & notes</b><small>Keep care connected to the record</small></span><em>Ready</em></div><div class="preview-row"><i class="preview-icon green-bg">₦</i><span><b>Billing & stock</b><small>Know what is due and what is available</small></span><em>Ready</em></div></div><div class="preview-ring"><div class="ring"><span>ONE<br><b>WORKSPACE</b></span></div><small>Less chasing.<br>More clinical focus.</small></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="clinic-proof-strip" aria-label="Platform highlights">
+          <div><strong>17</strong><span>clinical and operations modules</span></div>
+          <div><strong>Multi-branch</strong><span>ready for growing practices</span></div>
+          <div><strong>Offline-ready</strong><span>PWA workflow with sync support</span></div>
+          <div><strong>Role-based</strong><span>staff and patient access controls</span></div>
+        </section>
+
+        <section class="clinic-section clinic-problem" id="clinic-workflows">
+          <div class="clinic-section-intro"><p class="clinic-eyebrow">The everyday problem</p><h2>Your clinic should not depend on memory, scattered chats and five different spreadsheets.</h2><p>When the front desk, clinicians, pharmacy, accounts team and patients work from disconnected information, small gaps become missed appointments, slow follow-ups and unclear numbers.</p></div>
+          <div class="clinic-problem-grid"><article><span>01</span><h3>Information gets scattered</h3><p>Patient history, appointment details, clinical notes and documents should follow the patient—not live in separate folders.</p></article><article><span>02</span><h3>Teams lose visibility</h3><p>Owners need the big picture while each staff member sees the work and information relevant to their role.</p></article><article><span>03</span><h3>Operations become reactive</h3><p>Queues, stock, billing and follow-ups are easier to manage when the workflow is visible before something becomes urgent.</p></article></div>
+        </section>
+
+        <section class="clinic-section clinic-modules" id="clinic-modules">
+          <div class="clinic-section-intro centered"><p class="clinic-eyebrow">One connected platform</p><h2>Everything your clinic needs to move from intake to follow-up.</h2><p>Use the modules together, instead of stitching together separate tools that were never designed to share the same clinic record.</p></div>
+          <div class="clinic-module-grid"><article class="clinic-module-card featured"><div class="module-number">01</div><div class="module-icon">◎</div><h3>Patients & appointments</h3><p>Register patients, manage records, book appointments, handle walk-ins and keep the day’s queue visible.</p><ul><li>Patient records and search</li><li>Calendar, schedules and availability</li><li>Walk-in queue and public booking</li></ul></article><article class="clinic-module-card"><div class="module-number">02</div><div class="module-icon">✚</div><h3>Clinical care</h3><p>Keep consultations, notes, prescriptions, referrals and patient documents connected to the same record.</p><ul><li>Encounters and clinical notes</li><li>Prescriptions and specialist workflows</li><li>Documents and referrals</li></ul></article><article class="clinic-module-card"><div class="module-number">03</div><div class="module-icon">₦</div><h3>Billing, HMO & payments</h3><p>Give your team a clearer view of invoices, payments, balances and HMO-related work.</p><ul><li>Invoices and payment recording</li><li>HMO workflows</li><li>Financial reports and ledger</li></ul></article><article class="clinic-module-card"><div class="module-number">04</div><div class="module-icon">▦</div><h3>Pharmacy & inventory</h3><p>Track medicines, devices, suppliers and stock movements so your team can act before supplies become a problem.</p><ul><li>Products and stock levels</li><li>Stock in, out and adjustments</li><li>Supplier records and reports</li></ul></article><article class="clinic-module-card"><div class="module-number">05</div><div class="module-icon">⌁</div><h3>Patient communication</h3><p>Keep patients and staff informed through notifications, messages and structured broadcast workflows.</p><ul><li>Patient portal access</li><li>Staff-to-staff messages</li><li>WhatsApp, SMS and email pathways</li></ul></article><article class="clinic-module-card"><div class="module-number">06</div><div class="module-icon">◌</div><h3>Reports, roles & oversight</h3><p>Run a more accountable clinic with role-based access, audit logs, branch visibility and operational reporting.</p><ul><li>Owner, admin and staff permissions</li><li>Audit trail and activity visibility</li><li>Multi-branch clinic controls</li></ul></article></div>
+        </section>
+
+        <section class="clinic-section clinic-outcomes">
+          <div class="clinic-outcome-visual"><div class="outcome-orbit orbit-one"></div><div class="outcome-orbit orbit-two"></div><div class="outcome-core"><span>CLINIC</span><strong>FLOW</strong><small>connected from<br>front desk to follow-up</small></div><div class="outcome-chip chip-one">Patient record</div><div class="outcome-chip chip-two">Clinical notes</div><div class="outcome-chip chip-three">Billing</div><div class="outcome-chip chip-four">Patient portal</div></div>
+          <div class="clinic-outcome-copy"><p class="clinic-eyebrow">The result</p><h2>Give every part of the clinic a clearer next step.</h2><p>Clinicapp.ng is designed around how clinics actually operate: a patient arrives, the team records what matters, care moves forward, payment is tracked, stock is visible and the patient knows what happens next.</p><div class="clinic-check-list"><div><b>For owners</b><span>See how the clinic is performing without chasing updates from every department.</span></div><div><b>For staff</b><span>Work from a consistent record with permissions that match the job.</span></div><div><b>For patients</b><span>Access appointments, documents and follow-up through a dedicated patient pathway.</span></div></div></div>
+        </section>
+
+        <section class="clinic-section clinic-reliability">
+          <div class="clinic-section-intro centered"><p class="clinic-eyebrow">Built for real clinic conditions</p><h2>Practical where it matters. Controlled where it counts.</h2><p>A modern clinic platform should be useful on a busy day—not just impressive in a demo.</p></div>
+          <div class="clinic-reliability-grid"><article><span class="reliability-symbol">↯</span><h3>Offline-ready workflow</h3><p>Keep supported data capture moving through weak connectivity, then sync when the connection returns.</p></article><article><span class="reliability-symbol">⌘</span><h3>Access by responsibility</h3><p>Owners, doctors, nurses, receptionists, accountants and other staff can work within role-appropriate permissions.</p></article><article><span class="reliability-symbol">↺</span><h3>Visible accountability</h3><p>Audit logs and operational reports help you understand what changed, when it changed and where attention is needed.</p></article></div>
+        </section>
+
+        <section class="clinic-section clinic-fit">
+          <div class="clinic-section-intro"><p class="clinic-eyebrow">Made to grow with you</p><h2>Whether you run one room or several branches, start with the workflow in front of you.</h2><p>Clinicapp.ng is built for general clinic operations, so the same foundation can support different specialties and care teams without forcing every clinic into a dental-only model.</p></div>
+          <div class="clinic-fit-list"><div><span>+</span><strong>Medical and general practices</strong><small>Patient flow, records, consultations, billing and follow-up.</small></div><div><span>+</span><strong>Dental and specialist clinics</strong><small>Role-based clinical workflows with room to add specialty-specific processes.</small></div><div><span>+</span><strong>Diagnostic and treatment centres</strong><small>Appointments, patient access, documents, communication and operations.</small></div><div><span>+</span><strong>Growing clinic groups</strong><small>Branches, staff visibility, reports and central oversight.</small></div></div>
+        </section>
+
+        <section class="clinic-section clinic-steps" id="clinic-get-started">
+          <div class="clinic-section-intro centered"><p class="clinic-eyebrow">Getting started</p><h2>From first setup to daily clinic operations.</h2><p>No complicated handoff. Build your clinic workspace around your real team and services.</p></div>
+          <div class="clinic-step-grid"><div><span>01</span><h3>Create your workspace</h3><p>Register your clinic and set up the workspace that belongs to your team.</p></div><div><span>02</span><h3>Configure your operations</h3><p>Add branches, services, schedules, staff roles and the workflows you need.</p></div><div><span>03</span><h3>Bring in your patients</h3><p>Create or import patient records and invite patients to their access pathway.</p></div><div><span>04</span><h3>Run the clinic</h3><p>Manage appointments, care, billing, stock and communication from one connected system.</p></div></div>
+        </section>
+
+        <section class="clinic-section clinic-faq" id="clinic-faq"><div class="clinic-section-intro"><p class="clinic-eyebrow">Questions clinics ask</p><h2>Clear answers before you start.</h2><p>Still deciding? Book a walkthrough and we’ll show you how the workflows fit your clinic.</p></div><div class="clinic-faq-list"><details open><summary>Is Clinicapp.ng only for dental clinics?</summary><p>No. Clinicapp.ng is a general clinic operations platform. It can support medical, dental, diagnostic, specialist and other clinic workflows. The product foundation is not limited to dental charting.</p></details><details><summary>Can we manage more than one branch?</summary><p>Yes. The platform is designed for multi-branch clinic operations, with branch-aware workflows and staff access controls.</p></details><details><summary>Can different staff members have different permissions?</summary><p>Yes. Role-based access allows owners and administrators to control what different staff roles can view and manage.</p></details><details><summary>Does it include a patient portal?</summary><p>Yes. Clinicapp.ng includes a patient access pathway for appointments, documents, invoices and other supported patient information.</p></details><details><summary>Can the clinic keep working when connectivity is unreliable?</summary><p>The platform includes an offline-ready PWA workflow and sync support for supported operations. Some actions still require an online connection.</p></details><details><summary>How do we get started?</summary><p>Create your clinic workspace to begin, or book a walkthrough if you want to discuss your clinic structure, branches and rollout path first.</p></details></div></section>
+
+        <section class="clinic-final-cta"><p class="clinic-eyebrow">Make the next clinic day easier to run</p><h2>Your clinic already has a system. Make it one connected system.</h2><p>Bring patient care, people, payments and operations into a workspace your team can actually use.</p><div class="clinic-hero-actions"><a class="clinic-primary-btn" href="/register">Create your clinic workspace <span aria-hidden="true">→</span></a><a class="clinic-secondary-btn light" href="https://wa.me/2348141041881?text=I%27d%20like%20a%20Clinicapp.ng%20walkthrough" target="_blank" rel="noopener">Talk to the team</a></div></section>
+      </main>
+      <footer class="clinic-home-footer"><div class="clinic-brand"><span class="clinic-brand-mark" aria-hidden="true">+</span><span>Clinicapp<span>.ng</span></span></div><p>Fidean Clinic OS · Clinic operations for growing healthcare practices.</p><div><a href="/admin">Sign in</a><a href="/register">Create workspace</a></div></footer>
+    </section>
+
+    <!-- Admin Login — /admin (with /login compatibility alias) -->
+    <section class="auth-page" id="super-admin-view">
+      <div class="auth-card-centered">
+        <div class="brand-lockup" style="justify-content:center;margin-bottom:24px">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span style="font-size:1.2rem">Fidean Clinic OS</span>
+        </div>
+        <div class="auth-toggle">
+          <button type="button" id="show-login" class="ghost active">Admin login</button>
+        </div>
+        <p id="auth-error" class="auth-error" hidden></p>
+        <form id="login-form" class="auth-form">
+          <input name="email" type="email" placeholder="Email" required />
+          <input name="password" type="password" placeholder="Password" required minlength="8" />
+          <button type="button" class="link-button forgot-open auth-alt-btn" style="margin-top:-4px">Forgot password?</button>
+          <button type="submit">Login</button>
+        </form>
+        <p class="security-note" style="margin-top:16px">Protected pilot access</p>
+      </div>
+    </section>
+
+    <!-- Patient Activation — /activate?token=xxx -->
+    <section class="auth-page" id="activate-view" hidden>
+      <div class="auth-card-centered">
+        <div class="brand-lockup" style="justify-content:center;margin-bottom:24px">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span style="font-size:1.2rem">Patient Activation</span>
+        </div>
+        <p id="activate-error" class="auth-error" hidden></p>
+        <p id="activate-success" style="color:#16a34a;font-weight:700;display:none">✅ Account activated! Redirecting to login...</p>
+        <form id="activate-form" class="auth-form">
+          <input name="password" type="password" placeholder="Create password (min 8 chars)" required minlength="8" />
+          <input name="confirm" type="password" placeholder="Confirm password" required />
+          <button type="submit">Set password & activate</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Forgot password — email request -->
+    <section class="auth-page" id="forgot-view" hidden>
+      <div class="auth-card-centered">
+        <div class="brand-lockup" style="justify-content:center;margin-bottom:24px">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span style="font-size:1.2rem">Reset your password</span>
+        </div>
+        <p id="forgot-result" class="auth-error" hidden></p>
+        <form id="forgot-form" class="auth-form">
+          <input name="email" type="email" placeholder="Enter your email" required autofocus />
+          <button type="submit" id="forgot-submit">Send reset link</button>
+        </form>
+        <p class="hint" style="text-align:center;margin-top:12px">
+          <a href="/admin" id="forgot-back">Back to admin login</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- Set a new password — /reset-password?token=xxx -->
+    <section class="auth-page" id="set-password-view" hidden>
+      <div class="auth-card-centered">
+        <div class="brand-lockup" style="justify-content:center;margin-bottom:24px">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span style="font-size:1.2rem">Set a new password</span>
+        </div>
+        <p id="reset-password-error" class="auth-error" hidden></p>
+        <p id="reset-password-success" style="color:#16a34a;font-weight:700;display:none">✅ Password updated. Redirecting to login...</p>
+        <form id="reset-password-form" class="auth-form">
+          <input name="password" type="password" placeholder="New password (min 8 chars)" required minlength="8" />
+          <input name="confirm" type="password" placeholder="Confirm new password" required />
+          <button type="submit" id="reset-password-submit">Set password</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Register / Marketing — /register -->
+    <section class="register-page hero" id="register-view" hidden>
+      <div class="hero-copy">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Fidean Clinic OS</span>
+        </div>
+        <p class="kicker">Modern clinic operations platform</p>
+        <h1>Run multi-branch clinics from one intelligent command centre.</h1>
+        <p class="hero-subtitle">A secure, offline-ready clinic workspace for appointments, patients, clinical notes, billing, notifications, and patient portal access.</p>
+        <div class="hero-metrics" aria-label="Platform highlights">
+          <article><strong>17</strong><span>clinical modules</span></article>
+          <article><strong>Offline</strong><span>sync-ready PWA</span></article>
+          <article><strong>RBAC</strong><span>staff + patient auth</span></article>
+        </div>
+      </div>
+      <div class="auth-card">
+        <h2 style="margin:0 0 12px;text-align:center">Register your clinic</h2>
+        <p id="register-error" class="auth-error" hidden></p>
+        <form id="register-form" class="auth-form">
+          <input name="name" placeholder="Clinic name" required />
+          <input name="slug" placeholder="slug-like-this" required title="Lowercase letters, numbers, and hyphens only" />
+          <input name="displayName" placeholder="Your name" />
+          <input name="email" type="email" placeholder="Email" required />
+          <input name="password" type="password" placeholder="Password (min 8)" required minlength="8" />
+          <button type="submit">Register clinic</button>
+        </form>
+        <p class="hint" style="text-align:center;margin-top:12px">Already have an account? <a href="/admin" id="login-link-from-register">Admin login</a></p>
+        <p class="security-note">Protected pilot access · Staff JWT · Patient JWT</p>
+      </div>
+    </section>
+
+    <!-- Tenant Portal — /<slug> -->
+    <section class="auth-page" id="tenant-view" hidden>
+      <div class="auth-card-centered" id="tenant-auth-card">
+        <div class="brand-lockup" style="justify-content:center;margin-bottom:24px">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span style="font-size:1.2rem" id="tenant-name">Clinic Portal</span>
+        </div>
+        <p id="tenant-error" class="auth-error" hidden></p>
+        <div class="auth-toggle">
+          <button type="button" id="show-tenant-staff-login" class="ghost active">Staff login</button>
+          <button type="button" id="show-tenant-patient-login" class="ghost">Patient login</button>
+        </div>
+        <form id="tenant-login-form" class="auth-form">
+          <input name="email" type="email" placeholder="Staff email" required />
+          <input name="password" type="password" placeholder="Password" required minlength="8" />
+          <button type="button" class="link-button forgot-open auth-alt-btn" style="margin-top:-4px">Forgot password?</button>
+          <button type="submit">Login</button>
+        </form>
+        <form id="tenant-patient-login-form" class="auth-form" hidden>
+          <input name="email" type="email" placeholder="Patient email" required />
+          <input name="password" type="password" placeholder="Password" required minlength="8" />
+          <button type="submit">Patient login</button>
+        </form>
+        <p class="security-note" style="margin-top:16px">Protected pilot access</p>
+      </div>
+    </section>
+
+    <div id="dashboard" class="app-workspace" hidden>
+  <!-- Super Admin workspace -->
+  <div id="super-admin-workspace" hidden>
+    <header class="app-topbar">
+      <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <strong>Fidean Clinic OS</strong>
+          <small>Super Admin</small>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="role-badge" id="sa-role-badge">Super Admin</span>
+        <button id="sa-logout" type="button" class="secondary-action">Log out</button>
+      </div>
+    </header>
+    <div class="sa-content" style="padding:24px;max-width:1200px;margin:0 auto">
+      <h2>All Clinics</h2>
+      <div id="sa-tenant-grid" class="cards" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
+    </div>
+  </div>
+      <header class="app-topbar">
+        <div class="topbar-brand">
+          <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle menu">☰</button>
+          <span class="brand-mark topbar-logo" aria-hidden="true" style="background:linear-gradient(135deg,#7c5cfc,#5b3ae8);border-radius:8px;width:32px;height:32px;flex-shrink:0"></span>
+          <div>
+            <strong id="topbar-clinic-name">Loading...</strong>
+            <small id="topbar-clinic-addr" style="font-size:11px;color:var(--text-tertiary)"></small>
+          </div>
+        </div>
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <div class="topbar-actions">
+          <span class="status-pill"><span class="status-dot"></span> Live pilot</span>
+          <span class="role-badge" id="role-badge"></span>
+          <button id="dashboard-logout" type="button" class="secondary-action">Log out</button>
+        </div>
+      </header>
+      <div class="workspace-grid">
+        <nav class="sidebar" role="tablist" aria-label="Clinic modules">
+          <div class="sidebar-section">Menu</div>
+          <button class="sidebar-item active" data-tab="overview"><span class="icon">📊</span>Overview</button>
+          <button class="sidebar-item" data-tab="calendar"><span class="icon">📅</span>Calendar</button>
+          <button class="sidebar-item" data-tab="appointments"><span class="icon">🩺</span>Appointments</button>
+          <button class="sidebar-item" data-tab="patients"><span class="icon">👥</span>Patients</button>
+          <button class="sidebar-item" data-tab="add-patient"><span class="icon">➕</span>Add Patient</button>
+          <button class="sidebar-item" data-tab="branches"><span class="icon">🏢</span>Branches</button>
+          <button class="sidebar-item" data-tab="staff"><span class="icon">👤</span>Staff</button>
+          <button class="sidebar-item" data-tab="services"><span class="icon">🧬</span>Services</button>
+          <button class="sidebar-item" data-tab="schedules"><span class="icon">📋</span>Schedules</button>
+          <button class="sidebar-item" data-tab="reports"><span class="icon">📊</span>Reports</button>
+          <div class="sidebar-section">Clinical</div>
+          <button class="sidebar-item" data-tab="encounters"><span class="icon">📝</span>Consultations</button>
+          <button class="sidebar-item" data-tab="prescriptions"><span class="icon">💊</span>Prescriptions</button>
+          <button class="sidebar-item" data-tab="pharmacy"><span class="icon">🧪</span>Pharmacy</button>
+          <button class="sidebar-item" data-tab="documents"><span class="icon">📄</span>Documents</button>
+          <div class="sidebar-section">Operations</div>
+          <button class="sidebar-item" data-tab="billing"><span class="icon">💰</span>Billing</button>
+          <button class="sidebar-item" data-tab="patient-portal"><span class="icon">🔗</span>Patient Portal</button>
+          <button class="sidebar-item" data-tab="notifications"><span class="icon">🔔</span>Notifications</button>
+          <div class="sidebar-section">Admin</div>
+          <button class="sidebar-item" data-tab="messaging"><span class="icon">💬</span>Messaging<span id="msg-unread-badge" class="nav-badge" hidden></span></button>
+          <button class="sidebar-item" data-tab="audit-logs"><span class="icon">📜</span>Audit Logs</button>
+          <button class="sidebar-item" data-tab="ledger"><span class="icon">📒</span>Ledger</button>
+          <button class="sidebar-item" data-tab="settings"><span class="icon">⚙️</span>Settings</button>
+          <button class="sidebar-item" data-tab="inventory"><span class="icon">📦</span>Inventory</button>
+          <div class="sidebar-section">System</div>
+          <button class="sidebar-item" data-tab="offline-sync"><span class="icon">🔄</span>Offline Sync</button>
+          <button class="sidebar-item" data-tab="system-status"><span class="icon">📡</span>System Status</button>
+          <button class="sidebar-item" data-tab="profile"><span class="icon">🪪</span>Profile</button>
+        </nav>
+                <div class="workspace-content">
+          <section class="panel tab-panel active" id="overview">
+            <div class="dashboard" id="dashboard-view">
+              <header class="dash-header">
+                <h2>Dashboard</h2>
+                <p class="dash-subtitle">Today's clinic overview</p>
+              </header>
+
+              <div class="dash-metrics" id="dash-metrics"></div>
+
+              <div class="dash-cols">
+                <div class="dash-card" id="dash-appointments">
+                  <div class="dash-card-header">
+                    <span class="dash-card-title">Today's Appointments</span>
+                    <span class="dash-badge" id="today-count">0</span>
+                  </div>
+                  <div class="dash-card-body" id="dash-appointments-body">
+                    <p class="dash-empty">Loading appointments...</p>
+                  </div>
+                </div>
+                <div class="dash-card" id="dash-activity">
+                  <div class="dash-card-header">
+                    <span class="dash-card-title">Recent Consultations</span>
+                    <span class="dash-badge" id="encounter-count">0</span>
+                  </div>
+                  <div class="dash-card-body" id="dash-activity-body">
+                    <p class="dash-empty">Loading consultations...</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dash-card" id="dash-pending">
+                <div class="dash-card-header">
+                  <span class="dash-card-title">Pending Items</span>
+                </div>
+                <div class="dash-card-body" id="dash-pending-body">
+                  <p class="dash-empty">Loading...</p>
+                </div>
+              </div>
+
+              <div class="dash-stats" id="dash-stats"></div>
+              <section class="dash-card doctor-consulting-guide" id="doctor-consulting-guide" hidden>
+                <div class="dash-card-header"><span class="dash-card-title">Doctor consulting workspace</span><span class="dash-badge">Quick start</span></div>
+                <div class="dash-card-body">
+                  <p class="panel-subtitle">Use this simple flow: choose a patient from the queue, start the consultation, write your clinical notes, prescribe medication, then sign the consultation when care is complete.</p>
+                  <div id="doctor-queue-preview" class="doctor-queue-preview"><p class="dash-empty">Loading waiting patients...</p></div>
+                  <div class="card-actions doctor-guide-actions">
+                    <button type="button" data-open-tab="encounters">Open consultations</button>
+                    <button type="button" class="secondary-action" data-open-tab="prescriptions">Prescribe drugs</button>
+                    <button type="button" class="secondary-action" data-open-tab="appointments">View full queue</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </section>
+      <section class="panel tab-panel" id="profile">
+        <h2>My Profile</h2>
+        <p class="panel-subtitle">View and update your personal details, or change your password.</p>
+        <div class="cards" style="max-width:680px">
+          <article class="card-rich">
+            <h3>👤 Account</h3>
+            <p class="hint" id="profile-summary"></p>
+            <form id="profile-form" class="form">
+              <label>Display name <input name="displayName" required /></label>
+              <label>Phone <input name="phone" /></label>
+              <label>Specialization <select name="specialization">
+                <option value="">None</option>
+                <option value="general">General Practice</option>
+                <option value="dentistry">Dentistry</option>
+                <option value="cardiology">Cardiology</option>
+                <option value="pediatrics">Pediatrics</option>
+                <option value="orthopedics">Orthopedics</option>
+                <option value="dermatology">Dermatology</option>
+                <option value="ophthalmology">Ophthalmology</option>
+                <option value="neurology">Neurology</option>
+                <option value="psychiatry">Psychiatry</option>
+                <option value="obgyn">OB/GYN</option>
+                <option value="radiology">Radiology</option>
+              </select></label>
+              <label>Qualifications <input name="qualifications" /></label>
+              <label>License # <input name="licenseNumber" /></label>
+              <button type="submit">Save profile</button>
+            </form>
+          </article>
+          <article class="card-rich">
+            <h3>🔑 Change Password</h3>
+            <p class="hint">Changing your password logs out your other active sessions.</p>
+            <form id="change-password-form" class="form">
+              <label>Current password <input name="currentPassword" type="password" required minlength="8" autocomplete="current-password" /></label>
+              <label>New password <input name="newPassword" type="password" required minlength="8" autocomplete="new-password" /></label>
+              <label>Confirm new password <input name="confirmPassword" type="password" required /></label>
+              <button type="submit">Change password</button>
+            </form>
+          </article>
+        </div>
+      </section>
+      <section class="panel tab-panel" id="branches">
+        <h2>Branches</h2>
+        <form id="branch-form" class="form">
+          <input name="name" placeholder="Branch name" required />
+          <input name="address" placeholder="Address" />
+          <button type="submit">Add branch</button>
+        </form>
+        <div id="branch-list" class="cards"></div>
+      </section>
+      <section class="panel tab-panel" id="add-patient">
+        <h2>Add Patient</h2>
+        <p class="panel-subtitle">Create a single patient record or bulk-import an existing clinic patient list.</p>
+        <form id="patient-form" class="form patient-form">
+          <input name="clinicPatientId" placeholder="Clinic Patient ID" />
+          <input name="firstName" placeholder="First name *" required />
+          <input name="lastName" placeholder="Last name" />
+          <input name="email" type="email" placeholder="Email address" />
+          <input name="phone" placeholder="Phone (optional)" />
+          <input name="altPhone" placeholder="Alternate phone" />
+          <input name="dob" type="date" placeholder="Date of birth" />
+          <select name="gender">
+            <option value="">Gender</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+          <select name="bloodGroup">
+            <option value="">Blood group</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+          </select>
+          <input name="address" placeholder="Address" />
+          <input name="city" placeholder="City" />
+          <input name="state" placeholder="State" />
+          <textarea name="medicalHistory" placeholder="Medical history (allergies, conditions, medications...)"></textarea>
+          <button type="submit">Add patient</button>
+        </form>
+        <p id="patient-form-result" class="hint"></p>
+        <section class="bulk-import-card" id="patient-import-card">
+          <div>
+            <h3>Bulk import existing patients</h3>
+            <p>Upload CSV or Excel, map your clinic columns, then import. Use the sample file to match Patient ID, names, phone, email, gender, blood group, address, and medical history.</p>
+          </div>
+          <div class="bulk-actions">
+            <label style="flex:1;min-width:160px">Target branch
+              <select id="patient-import-branch" style="padding:6px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:.85rem;width:100%">
+                <option value="">No branch (unassigned)</option>
+              </select>
+            </label>
+          </div>
+          <div class="bulk-actions" style="margin-top:8px">
+            <button type="button" id="download-patient-template">Download sample CSV</button>
+            <button type="button" id="download-patient-xlsx-template">Download sample Excel</button>
+            <input type="file" id="patient-import-file" accept=".csv,.xlsx,.xls" />
+          </div>
+          <div id="patient-import-mapping" class="import-mapping" hidden></div>
+          <div id="patient-import-preview" class="import-preview"></div>
+          <p id="patient-import-result" class="hint"></p>
+        </section>
+      </section>
+      <section class="panel tab-panel" id="patients">
+        <h2>Patients</h2>
+        <div class="patients-filter">
+          <label class="patients-filter-label">Branch:</label>
+          <select id="patient-branch-filter">
+            <option value="">All branches</option>
+          </select>
+          <div class="patient-search"><input id="patient-search-input" type="text" placeholder="Search patients by name, clinic ID, phone, code..." /></div>
+        </div>
+        <div id="patient-list" class="cards"></div>
+        <div id="patient-detail" class="detail-panel" hidden>
+          <button class="back-btn" id="patient-detail-back">← Back to patients</button>
+          <div class="detail-header" id="patient-detail-header"></div>
+          <nav class="detail-tabs" id="patient-detail-tabs">
+            <button class="detail-tab active" data-subtab="info">Info</button>
+            <button class="detail-tab" data-subtab="encounters">Consultations</button>
+            <button class="detail-tab" data-subtab="prescriptions">Prescriptions</button>
+            <button class="detail-tab" data-subtab="invoices">Invoices</button>
+            <button class="detail-tab" data-subtab="documents">Documents</button>
+            <button class="detail-tab" data-subtab="hmo">HMO</button>
+          </nav>
+          <div class="detail-body" id="patient-detail-body"></div>
+        </div>
+      </section>
+      <section class="panel tab-panel" id="appointments">
+        <h2>Appointments</h2>
+        <form id="appointment-form" class="form">
+          <label>Branch <select name="branchId" required></select></label>
+          <label>Patient <div class="patient-ac" id="appointment-patient-ac"></div></label>
+          <label>Doctor <select name="doctorMemberId"><option value="">No doctor</option></select></label>
+          <label>Services
+            <div id="appointment-service-ac" class="autocomplete-wrap">
+              <input id="appointment-service-search" class="ac-input" placeholder="Search and select one or more services..." autocomplete="off" aria-autocomplete="list" />
+              <div id="appointment-selected-services" class="selected-services-summary">No services selected</div>
+              <div class="ac-dropdown" hidden></div>
+              <select name="serviceName" id="appointment-service-select" multiple required hidden></select>
+            </div>
+          </label>
+          <label>Date & time <input name="startsAt" type="datetime-local" required /></label>
+          <button type="submit">Book appointment</button>
+        </form>
+        <section class="waiting-queue-panel" aria-live="polite">
+          <div class="waiting-queue-heading">
+            <div><h3>Walk-in waiting queue</h3><p class="panel-subtitle">Add walk-in patients to this branch queue. Any on-call doctor can claim the next patient.</p></div>
+          </div>
+          <form id="queue-form" class="form">
+            <label>Branch <select name="branchId" required></select></label>
+            <label>Patient <div class="patient-ac" id="queue-patient-ac"></div></label>
+            <label>Service
+              <div id="queue-service-ac" class="autocomplete-wrap">
+                <input id="queue-service-search" class="ac-input" placeholder="Search and select a service..." autocomplete="off" aria-autocomplete="list" />
+                <div id="queue-service-selected" class="selected-services-summary">No services selected</div>
+                <div class="ac-dropdown" hidden></div>
+                <select name="serviceIds" id="queue-service-select" multiple required hidden></select>
+              </div>
+            </label>
+            <label>Priority <select name="priority"><option value="0">Normal</option><option value="1">Priority</option><option value="2">Urgent</option></select></label>
+            <button type="submit">Add to waiting queue</button>
+          </form>
+          <div id="waiting-queue-list" class="cards"></div>
+          <p id="queue-error" class="hint"></p>
+        </section>
+        <div id="doctor-on-call" class="doctor-on-call" aria-live="polite"></div>
+        <p id="appointment-error" class="hint"></p>
+        <form id="availability-form" class="form">
+          <select name="branchId" required></select>
+          <select name="doctorMemberId" required></select>
+          <input name="date" type="date" required />
+          <button type="submit">Load availability</button>
+        </form>
+        <div id="availability-slots" class="cards"></div>
+        <div id="appointment-list" class="cards"></div>
+      </section>
+      <section class="panel tab-panel" id="staff">
+        <h2>Staff</h2>
+        <form id="member-form" class="form staff-form">
+          <label>Email <input name="email" type="email" placeholder="Email" required /></label>
+          <label>Display name <input name="displayName" placeholder="Full name" required /></label>
+          <label>Phone <input name="phone" placeholder="Phone number" /></label>
+          <label>Role <select name="role">
+            <option value="">Select role</option>
+            <option value="doctor">Doctor</option>
+            <option value="receptionist">Receptionist</option>
+            <option value="nurse">Nurse</option>
+            <option value="branch_manager">Branch Manager</option>
+            <option value="accountant">Accountant</option>
+            <option value="store_manager">Store Manager</option>
+            <option value="pharmacist">Pharmacist</option>
+            <option value="admin">Admin</option>
+          </select></label>
+          <label>Additional Roles <span style="display:block;color:var(--text-tertiary);font-size:11px;margin-top:2px">Hold Ctrl/Cmd to select more. Use for staff with multiple duties (e.g. Nurse + Receptionist).</span>
+          <select name="additionalRoles" multiple>
+            <option value="doctor">Doctor</option>
+            <option value="receptionist">Receptionist</option>
+            <option value="nurse">Nurse</option>
+            <option value="branch_manager">Branch Manager</option>
+            <option value="accountant">Accountant</option>
+            <option value="store_manager">Store Manager</option>
+            <option value="pharmacist">Pharmacist</option>
+            <option value="admin">Admin</option>
+            <option value="viewer">Viewer</option>
+          </select></label>
+          <label>Specialization <select name="specialization" id="specialization-select">
+            <option value="">None</option>
+            <option value="general">General Practice</option>
+            <option value="dentistry">Dentistry</option>
+            <option value="cardiology">Cardiology</option>
+            <option value="pediatrics">Pediatrics</option>
+            <option value="orthopedics">Orthopedics</option>
+            <option value="dermatology">Dermatology</option>
+            <option value="ophthalmology">Ophthalmology</option>
+            <option value="neurology">Neurology</option>
+            <option value="psychiatry">Psychiatry</option>
+            <option value="obgyn">OB/GYN</option>
+            <option value="radiology">Radiology</option>
+          </select></label>
+          <label>Qualifications <input name="qualifications" placeholder="e.g. MBBS, MD" /></label>
+          <label>Password <input name="password" type="password" placeholder="Min 8 chars" /><small id="staff-pw-hint" style="display:block;color:var(--text-tertiary);font-size:11px;margin-top:2px">Leave blank to send invite email instead</small></label>
+          <label>License # <input name="licenseNumber" placeholder="License number" /></label>
+          <label>Specialist Tag <input name="specialistTag" placeholder="e.g. Therapist, Hygienist, Surgeon" /><small style="display:block;color:var(--text-tertiary);font-size:11px;margin-top:2px">Any specialist label — makes them bookable like a Doctor (e.g. Therapist)</small></label>
+          <div class="full-row">
+            <button type="submit" id="staff-submit-btn">Create Staff</button>
+            <button type="button" id="staff-reset-pw" style="display:none;background:var(--warning);color:#fff">Reset password</button>
+          </div>
+        </form>
+        <div id="member-list" class="cards"></div>
+        <div id="staff-detail" class="detail-panel" hidden>
+          <button class="back-btn" id="staff-detail-back">← Back to staff</button>
+          <div class="detail-header" id="staff-detail-header"></div>
+          <div class="detail-body" id="staff-detail-body"></div>
+        </div>
+      </section>
+      <section class="panel tab-panel" id="services">
+        <h2>Services</h2>
+        <form id="service-form" class="form">
+          <label>Service name <input name="name" placeholder="e.g. Consultation" required /></label>
+          <label>Duration (min) <input name="durationMinutes" type="number" value="30" min="5" /></label>
+          <label>Price (₦) <input name="price" type="number" value="0" min="0" placeholder="Amount in Naira" /></label>
+          <button type="submit">Add service</button>
+        </form>
+        <div id="service-list" class="cards"></div>
+      </section>
+      <section class="panel tab-panel" id="calendar">
+        <h2>Calendar</h2>
+        <form id="calendar-filter" class="form">
+          <select name="branchId"><option value="">All branches</option></select>
+          <select name="doctorMemberId"><option value="">All doctors</option></select>
+          <select name="status">
+            <option value="">All statuses</option>
+            <option value="requested">requested</option>
+            <option value="confirmed">confirmed</option>
+            <option value="checked_in">checked_in</option>
+            <option value="completed">completed</option>
+            <option value="cancelled">cancelled</option>
+          </select>
+          <input name="from" type="date" />
+          <input name="to" type="date" />
+          <button type="submit">Filter</button>
+        </form>
+        <div id="calendar-list" class="cards"></div>
+      </section>
+      <section class="panel tab-panel" id="schedules">
+              <h2>Schedules</h2>
+              <p class="panel-subtitle schedule-help">Weekly recurring doctor availability. Click any schedule card to edit its day, times, or slot length.</p>
+              <div class="schedule-layout">
+                <div class="schedule-form-col">
+                  <form id="schedule-form" class="form">
+                    <label>Branch <select name="branchId" required></select></label>
+                    <label>Doctor <select name="doctorMemberId" required></select></label>
+                    <label>Day <select name="weekday">
+                      <option value="1">Monday</option>
+                      <option value="2">Tuesday</option>
+                      <option value="3">Wednesday</option>
+                      <option value="4">Thursday</option>
+                      <option value="5">Friday</option>
+                      <option value="0">Sunday</option>
+                      <option value="6">Saturday</option>
+                    </select></label>
+                    <label>Start time <input name="startsAt" type="time" value="09:00" required /></label>
+                    <label>End time <input name="endsAt" type="time" value="17:00" required /></label>
+                    <label>Slot (min) <input name="slotMinutes" type="number" value="30" min="5" /></label>
+                    <button type="submit">Add schedule</button>
+                  </form>
+                </div>
+                <div class="schedule-cards-col">
+                  <div id="schedule-list" class="cards"></div>
+                </div>
+              </div>
+            </section>
+      <section class="panel tab-panel" id="encounters">
+        <h2>Consultations</h2>
+        <form id="encounter-form" class="form">
+          <label>Branch <select name="branchId" required></select></label>
+          <label>Patient <div class="patient-ac" id="encounter-patient-ac"></div></label>
+          <label>Doctor / Staff <select name="doctorMemberId" id="encounter-doctor-select"><option value="">Unassigned</option></select></label>
+          <label>Appointment <select name="appointmentId" id="encounter-appointment-select"><option value="">Walk-in / no appointment</option></select></label>
+          <div id="encounter-context" class="consult-context" hidden>
+            <h4>Patient context</h4>
+            <div class="consult-context-medhistory"><strong>Medical history:</strong> <span id="enc-context-mh">None on file</span></div>
+            <div class="consult-context-service"><strong>Current service:</strong> <span id="enc-context-service">—</span></div>
+            <div class="consult-context-prior"><strong>Prior consultations:</strong> <span id="enc-context-prior">0</span></div>
+            <div class="consult-context-prescriptions"><strong>Prior prescriptions:</strong> <span id="enc-context-rx">0</span></div>
+          </div>
+          <input name="reason" placeholder="Reason / presenting complaint" />
+          <input name="diagnosis" placeholder="Diagnosis" />
+          <label>Doctor's comments / clinical notes <textarea name="clinicalNotes" rows="4" placeholder="Write your assessment, findings, advice, and follow-up plan..."></textarea></label>
+          <input name="bloodPressure" placeholder="BP" />
+          <label>Temp (°C) <input name="temperatureC" type="number" step="0.1" placeholder="e.g. 37.2" /></label>
+          <fieldset class="consult-prescription-box">
+            <legend>Prescription / procedure item order (optional)</legend>
+            <p class="hint">Order a medicine, surgical item, or consumable during this consultation. Pharmacy will receive it after you save.</p>
+            <input name="consultMedication" id="consult-medication" placeholder="Search medicine, syringe, cotton wool, suture..." autocomplete="off" />
+            <div id="consult-rx-results" class="prescription-inv-results" hidden></div>
+            <div class="form-grid-2"><input name="consultDosage" placeholder="Dosage / specification" /><input name="consultFrequency" placeholder="Frequency / use" /><input name="consultDuration" placeholder="Duration" /><input name="consultQuantity" type="number" min="1" value="1" placeholder="Quantity" /><input name="consultInstructions" placeholder="Instructions" /></div>
+            <input type="hidden" name="consultInventoryItemId" id="consult-inventory-item-id" value="" />
+          </fieldset>
+        </form>
+        <section class="consultation-queue-panel" id="consultation-queue-panel">
+          <h3>Waiting patients</h3>
+          <p class="panel-subtitle">Claim the next walk-in here. You do not need to leave the Consultation dashboard.</p>
+          <div id="doctor-consultation-queue-preview" class="doctor-queue-preview"><p class="dash-empty">Loading waiting patients...</p></div>
+        </section>
+        <div class="specialist-diagram-container" id="encounter-diagram">
+          <div class="specialist-diagram-toggle">
+            <label>Specialist Canvas:</label>
+            <select id="diagram-type" class="diagram-type-select">
+              <option value="">None (general encounter)</option>
+              <option value="dental">Dental — Universal (#1–#32)</option>
+              <option value="dental-fdi">Dental — Adult FDI (ISO 3950)</option>
+              <option value="dental-pediatric">Dental — Pediatric FDI (Kids)</option>
+              <option value="dermatology">Dermatology — Body Surface Map</option>
+              <option value="cardiology">Cardiology — AHA 17-Segment</option>
+              <option value="" disabled>Neurology / ASIA Map coming next</option>
+              <option value="" disabled>Abdomen 9-Region Map coming next</option>
+            </select>
+          </div>
+          <div id="diagram-render-area"></div>
+        </div>
+        <label class="chart-notes-field">Chart notes / annotation summary <textarea name="chartNotes" form="encounter-form" rows="3" placeholder="Add a short explanation of the chart findings or annotation..."></textarea></label>
+        <div class="referral-area" id="encounter-referral-area" hidden>
+          <h4>Referral / Case Consultation</h4>
+          <form id="referral-form" class="form referral-form">
+            <select name="referralType" required>
+              <option value="inhouse_specialist">Refer to in-house specialist</option>
+              <option value="external_clinic">Refer to external clinic</option>
+            </select>
+            <div id="referral-doctor-field">
+              <select name="toDoctorMemberId"><option value="">Select specialist doctor...</option></select>
+            </div>
+            <div id="referral-clinic-field" hidden>
+              <input name="externalClinicName" placeholder="Clinic name" />
+              <input name="externalClinicContact" placeholder="Clinic contact" />
+            </div>
+            <input name="specialty" placeholder="Specialty / reason" />
+            <textarea name="reason" placeholder="Referral reason" rows="2" required></textarea>
+            <textarea name="notes" placeholder="Additional notes" rows="2"></textarea>
+            <button type="submit">Create referral</button>
+          </form>
+        </div>
+        <div id="referral-list" class="cards"></div>
+        <div id="encounter-history-heading" class="consult-history-heading" hidden>Patient consultation history</div>
+        <div id="encounter-list" class="cards" hidden></div>
+        <button type="submit" form="encounter-form" class="consultation-save-button">Save consultation</button>
+        <div class="notif-actions" style="margin-top:14px">
+          <button type="button" class="btn-outline" id="open-private-note-btn">📝 Send private note to a doctor</button>
+        </div>
+      </section>
+      <section class="panel tab-panel" id="prescriptions">
+        <h2>Prescriptions</h2>
+        <p class="panel-subtitle">Select the patient, search the inventory for a drug, complete the dosage and instructions, then save the prescription.</p>
+        <form id="prescription-form" class="form">
+          <label>Patient <div class="patient-ac" id="prescription-patient-ac"></div></label>
+          <select name="encounterId"><option value="">No consultation (standalone)</option></select>
+          <input type="text" id="prescription-inv-picker" placeholder="Search inventory to prescribe (optional)…" autocomplete="off" />
+          <div id="prescription-inv-results" class="prescription-inv-results" hidden></div>
+          <input name="medication" id="prescription-medication" placeholder="Medication or item (type if not in inventory)" required />
+          <input name="dosage" placeholder="Dosage" />
+          <input name="frequency" placeholder="Frequency" />
+          <input name="duration" placeholder="Duration" />
+          <input name="instructions" placeholder="Instructions" />
+          <input type="hidden" name="inventoryItemId" id="prescription-inventory-item-id" value="" />
+          <button type="submit">Save draft</button>
+        </form>
+        <div id="prescription-list" class="cards"></div>
+      </section>
+      <section class="panel tab-panel" id="pharmacy">
+        <h2>🧪 Pharmacy · Dispensing</h2>
+        <p class="hint">Look up an issued prescription and charge the patient. The charge appears in Billing; inventory stock is deducted only when the payment is approved.</p>
+        <div class="form" style="grid-template-columns:1fr 1fr">
+          <label>Search issued prescription by patient
+            <div class="patient-ac" id="pharmacy-patient-ac"></div>
+          </label>
+          <label>Branch <select id="pharmacy-branch-select"><option value="">Select branch...</option></select></label>
+        </div>
+        <div id="pharmacy-list" class="cards"></div>
+      </section>
+      <section class="panel tab-panel" id="billing">
+        <h2>Billing</h2>
+        <form id="invoice-form" class="form">
+          <label>Branch <select name="branchId" required></select></label>
+          <label>Patient <div class="patient-ac" id="invoice-patient-ac"></div></label>
+          <label>HMO <select name="hmoInsuranceId" id="invoice-hmo-select"><option value="">No HMO</option></select></label>
+          <label>HMO covers <span id="hmo-coverage-display" style="font-weight:700;color:#16a34a">₦0</span></label>
+          <label>Appointment <select name="appointmentId"><option value="">No appointment</option></select></label>
+          <label>Consultation <select name="encounterId" id="invoice-encounter-select"><option value="">No consultation</option></select></label>
+          <label>Item / service <input name="description" placeholder="e.g. Consultation" required id="inv-desc" /></label>
+          <label>Qty <input name="quantity" type="number" value="1" min="1" /></label>
+          <label>Unit price (₦) <input name="unitPrice" type="number" value="0" min="0" placeholder="e.g. 5000" /></label>
+          <label>Discount
+            <div style="display:flex;gap:8px;align-items:center">
+              <select id="discount-type" style="flex:0 0 110px;padding:6px 8px;border:1px solid #e2e8f0;border-radius:8px;font-size:.85rem">
+                <option value="fixed">₦ Fixed</option>
+                <option value="percentage">% Percentage</option>
+              </select>
+              <input name="discountValue" id="discount-value" type="number" value="0" min="0" placeholder="0" style="flex:1" />
+            </div>
+          </label>
+          <div id="invoice-totals" style="background:#f8f5ff;border-radius:12px;padding:12px 14px;font-size:.9rem;line-height:1.8">
+            <div>Subtotal: <strong id="inv-subtotal">₦0</strong></div>
+            <div>Discount: <strong id="inv-discount-display" style="color:#b91c1c">-₦0</strong></div>
+            <div>HMO covers: <strong id="inv-hmo-total" style="color:#16a34a">₦0</strong></div>
+            <div style="border-top:1px solid #e2e8f0;padding-top:4px;margin-top:4px">Total: <strong id="inv-total" style="font-size:1.1rem">₦0</strong></div>
+          </div>
+          <div style="position:relative;margin-top:-4px">
+            <small style="color:var(--text-tertiary)">Or select from inventory:</small>
+            <input type="text" id="inv-inv-search" placeholder="Search drug / device..." style="font-size:13px;width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:8px" />
+            <div id="inv-inv-results" style="display:none;position:absolute;background:#fff;border:1px solid var(--border);border-radius:8px;max-height:150px;overflow:auto;z-index:10;width:100%;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
+          </div>
+          <button type="submit">Create invoice</button>
+        </form>
+        <p id="billing-error" class="hint"></p>
+        <div id="invoice-list" class="cards"></div>
+      </section>
+      <section class="panel tab-panel" id="documents">
+        <h2>Documents</h2>
+        <form id="document-form" class="form">
+          <div class="patient-ac" id="document-patient-ac"></div>
+          <select name="encounterId"><option value="">No consultation</option></select>
+          <input name="title" placeholder="Title" required />
+          <select name="documentType">
+            <option value="report">report</option>
+            <option value="scan">scan</option>
+            <option value="lab">lab</option>
+            <option value="consent">consent</option>
+            <option value="other">other</option>
+          </select>
+          <input name="fileUrl" placeholder="File URL (external link)" />
+          <input name="file" type="file" id="document-file-input" style="font-size:13px" />
+          <input name="notes" placeholder="Notes" />
+          <button type="submit">Add document</button>
+        </form>
+        <div id="document-list" class="cards"></div>
+      </section>
+      <section class="panel tab-panel" id="patient-portal">
+        <h2>Patient Portal</h2>
+        <form id="patient-invite-form" class="form">
+          <div class="patient-ac" id="patient-invite-ac"></div>
+          <input name="email" type="email" placeholder="Patient email" required />
+          <button type="submit">Invite patient</button>
+        </form>
+        <p id="activation-token" class="hint"></p>
+        <div class="form" style="margin-top:16px">
+          <button type="button" id="bulk-invite-btn" class="tab" style="background:var(--purple-soft);color:var(--purple-strong);border:none;padding:10px 20px;border-radius:10px;cursor:pointer;font-weight:800;font-size:.85rem">Bulk invite patients with email</button>
+          <p class="hint" id="bulk-invite-result"></p>
+        </div>
+        <div id="patient-account-list" class="cards"></div>
+      </section>
+      <section class="panel tab-panel" id="notifications">
+        <h2>Notifications</h2>
+        <form id="notification-filter" class="form">
+          <select name="status">
+            <option value="">All statuses</option>
+            <option value="queued">queued</option>
+            <option value="sent">sent</option>
+            <option value="failed">failed</option>
+            <option value="cancelled">cancelled</option>
+          </select>
+          <select name="type">
+            <option value="">All types</option>
+            <option value="patient_portal_invite">patient_portal_invite</option>
+            <option value="appointment_created">appointment_created</option>
+            <option value="prescription_issued">prescription_issued</option>
+            <option value="invoice_issued">invoice_issued</option>
+            <option value="invoice_payment_received">invoice_payment_received</option>
+          </select>
+          <button type="submit">Filter</button>
+        </form>
+        <form id="notification-form" class="form">
+          <select name="channel">
+            <option value="email">email</option>
+            <option value="sms">sms</option>
+            <option value="whatsapp">whatsapp</option>
+          </select>
+          <select name="type">
+            <option value="appointment_reminder">appointment_reminder</option>
+            <option value="patient_portal_invite">patient_portal_invite</option>
+            <option value="invoice_issued">invoice_issued</option>
+          </select>
+          <input name="recipient" placeholder="Recipient" required />
+          <input name="subject" placeholder="Subject" />
+          <input name="body" placeholder="Body" required />
+          <button type="submit">Queue notification</button>
+        </form>
+        <div id="notification-list" class="cards"></div>
+      </section>
+      <section class="panel tab-panel" id="audit-logs">
+        <h2>Audit Logs</h2>
+        <form id="audit-filter" class="form">
+          <input name="action" placeholder="Action" />
+          <input name="objectType" placeholder="Object type" />
+          <button type="submit">Filter</button>
+        </form>
+        <div id="audit-list" class="cards"></div>
+      </section>
+      <p id="offline-banner" class="offline-banner" hidden>This device has unsynced clinic data</p>
+      <p id="offline-notice" class="hint"></p>
+      <section class="panel tab-panel" id="system-status">
+        <h2>System Status</h2>
+        <div id="system-status-view" class="cards"></div>
+      </section>
+          <section class="panel tab-panel" id="offline-sync">
+            <h2>Offline Sync</h2>
+                        <div class="grid">
+                          <article class="stat"><strong id="offline-connection">Unknown</strong><span>Connection</span></article>
+                          <article class="stat"><strong id="offline-pending">0</strong><span>Pending</span></article>
+                          <article class="stat"><strong id="offline-failed">0</strong><span>Failed / conflict</span></article>
+                          <article class="stat"><strong id="offline-last-sync">Never</strong><span>Last sync</span></article>
+                        </div>
+                        <button id="sync-now">Sync now</button>
+                        <button id="clear-pending">Clear pending</button>
+                        <div id="offline-log" class="cards"></div>
+                      </section>
+                      <section class="panel tab-panel" id="system-status">
+                        <h2>System Status</h2>
+                        <div id="system-status-view" class="cards"></div>
+                      </section>
+                      <section class="panel tab-panel" id="ledger">
+                        <h2>Ledger</h2>
+                        <div class="topbar" style="border:none;margin-bottom:12px">
+                          <div class="topbar-right" style="gap:8px">
+                            <select id="ledger-type-filter"><option value="">All types</option><option value="invoice">Invoices</option><option value="payment">Payments</option><option value="expense">Expenses</option></select>
+                            <input id="ledger-date-from" type="date" style="width:140px;font-size:12px" />
+                            <input id="ledger-date-to" type="date" style="width:140px;font-size:12px" />
+                            <button id="ledger-refresh" class="paystack-btn" style="padding:6px 14px;font-size:12px">Refresh</button>
+                          </div>
+                        </div>
+                        <div class="stats" id="ledger-summary" style="margin-bottom:12px"></div>
+                        <div id="ledger-list" class="cards"></div>
+                      </section>
+          <section class="panel tab-panel" id="messaging">
+        <h2>Staff Messaging</h2>
+        <form id="staff-message-form" class="form">
+          <select name="recipientMemberId" id="msg-recipient-select" required>
+            <option value="">Select recipient...</option>
+          </select>
+          <input name="subject" placeholder="Subject" />
+          <textarea name="body" placeholder="Message body" rows="3" required></textarea>
+          <button type="submit">Send message</button>
+        </form>
+        <div id="staff-message-list" class="cards"></div>
+
+        <div id="broadcast-card" hidden>
+        <hr style="margin:26px 0;border:none;border-top:1px solid #eee" />
+        <h2>📣 Broadcast (WhatsApp / SMS)</h2>
+        <p class="hint">Send a message to multiple patients. Wallet is charged per message. Make sure Messaging is enabled and your wallet has enough balance (Settings → Messaging &amp; Wallet).</p>
+        <div class="form" id="broadcast-form" style="grid-template-columns:1fr">
+          <label>Channel
+            <select id="broadcast-channel">
+              <option value="whatsapp">WhatsApp</option>
+              <option value="sms">SMS</option>
+            </select>
+          </label>
+          <label>Recipients
+            <select id="broadcast-filter">
+              <option value="all">All patients</option>
+              <option value="department">By department</option>
+              <option value="recent">By recent visit</option>
+              <option value="specific">Specific patients</option>
+            </select>
+          </label>
+          <label id="broadcast-department-wrap" style="display:none">Department
+            <input id="broadcast-department" placeholder="e.g. Dental, Cardiology..." />
+          </label>
+          <label id="broadcast-recent-wrap" style="display:none">Visited within (days)
+            <input id="broadcast-recent-days" type="number" min="1" value="30" />
+          </label>
+          <div id="broadcast-specific-wrap" class="broadcast-specific-wrap" style="display:none;margin-top:4px">
+            <label>Search patients
+              <input id="broadcast-patient-search" type="text" placeholder="Type name or phone to filter..." autocomplete="off" />
+            </label>
+            <div id="broadcast-patient-checkbox-list" style="max-height:200px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;padding:6px;background:#fff;margin-top:4px"></div>
+          </div>
+          <label>Message body
+            <textarea id="broadcast-body" rows="4" placeholder="Type your broadcast message..." required></textarea>
+          </label>
+          <!-- Template-specific fields (WhatsApp only) -->
+          <div id="broadcast-template-wrap" style="margin-top:4px">
+            <label>WhatsApp template
+              <select id="broadcast-template">
+                <option value="clinic_announcement_msg">📢 Announcement</option>
+                <option value="clinic_appointment_reminder">📅 Appointment Reminder</option>
+                <option value="clinic_payment_receipt_msg">💳 Payment Receipt</option>
+                <option value="clinic_health_tip_msg">🩺 Health Tip</option>
+              </select>
+            </label>
+            <div id="broadcast-template-fields" style="margin-top:6px"></div>
+            <div id="broadcast-template-preview" class="broadcast-template-preview" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px 14px;font-size:.85rem;margin-top:6px;line-height:1.6"></div>
+          </div>
+          <div id="broadcast-preview" class="broadcast-preview" style="background:#f8f5ff;border-radius:12px;padding:12px 14px;font-size:.85rem">
+            <strong>0</strong> recipients · Cost: <strong>₦0</strong>
+          </div>
+          <div id="broadcast-balance-warning" style="display:none;background:#fff0f0;border:1px solid #fca5a5;color:#b91c1c;border-radius:10px;padding:10px 14px;font-size:.82rem;margin-top:6px"></div>
+          <button type="button" id="broadcast-send-btn" class="paystack-btn" style="padding:12px">Send broadcast</button>
+          <div id="broadcast-result" class="cards"></div>
+        </div>
+        </div>
+      </section>
+      <section class="panel tab-panel" id="inventory">
+        <h2>Inventory</h2>
+        <div class="mini-tabs" id="inventory-mini-tabs">
+          <button type="button" class="mini-tab active" data-inv-panel="inventory-dashboard">Dashboard</button>
+          <button type="button" class="mini-tab" data-inv-panel="inventory-products">Products</button>
+          <button type="button" class="mini-tab" data-inv-panel="inventory-stock-in">Stock In</button>
+          <button type="button" class="mini-tab" data-inv-panel="inventory-stock-out">Stock Out</button>
+          <button type="button" class="mini-tab" data-inv-panel="inventory-adjust">Adjust Stock</button>
+          <button type="button" class="mini-tab" data-inv-panel="inventory-suppliers">Suppliers</button>
+          <button type="button" class="mini-tab" data-inv-panel="inventory-reports">Reports</button>
+        </div>
+        <div id="inventory-dashboard" class="inventory-subpanel active">
+          <div class="dash-metrics" id="inventory-metrics"></div>
+          <div class="inventory-columns">
+            <section><h3>LOW STOCK</h3><div id="inventory-low-stock" class="cards"></div></section>
+            <section><h3>EXPIRING SOON</h3><div id="inventory-expiring" class="cards"></div></section>
+          </div>
+        </div>
+        <div id="inventory-products" class="inventory-subpanel">
+          <h3>Products</h3>
+          <form id="inventory-form" class="form">
+            <label>Item name <input name="name" placeholder="e.g. Paracetamol" required /></label>
+            <label>SKU <input name="sku" placeholder="Item code" /></label>
+            <label>Category <select name="category"><option value="Drug">Drug</option><option value="Consumable">Consumable</option><option value="Lab Item">Lab Item</option><option value="Other">Other</option></select></label>
+            <label>Unit <input name="unit" placeholder="tablet, bottle, box, vial" /></label>
+            <label>Reorder level <input name="reorderLevel" type="number" min="0" placeholder="Minimum stock" /></label>
+            <label>Cost price (₦) <input name="unitCost" type="number" min="0" placeholder="0" /></label>
+            <label>Selling price (₦) <input name="sellingPrice" type="number" min="0" placeholder="0" /></label>
+            <label>Status <select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+            <button type="submit">Add product</button>
+          </form>
+          <div id="inventory-list" class="inventory-grid"></div>
+        </div>
+        <div id="inventory-stock-in" class="inventory-subpanel">
+          <h3>Stock In / Purchase</h3>
+          <form id="inventory-stock-in-form" class="form">
+            <label>Item <select name="itemId" id="stock-in-item" required><option value="">Select item</option></select></label>
+            <label>Quantity <input name="quantity" type="number" min="1" placeholder="Qty received" required /></label>
+            <label>Supplier <select name="supplierId" id="stock-in-supplier"><option value="">Select supplier</option></select></label>
+            <label>Cost price (₦) <input name="costPrice" type="number" min="0" placeholder="0" /></label>
+            <label>Batch # <input name="batchNumber" placeholder="Batch number" /></label>
+            <label>Expiry <input name="expiryDate" type="date" /></label>
+            <label>Received <input name="receivedAt" type="date" /></label>
+            <button type="submit">Record stock in</button>
+          </form>
+        </div>
+        <div id="inventory-stock-out" class="inventory-subpanel">
+          <h3>Stock Out / Usage</h3>
+          <form id="inventory-stock-out-form" class="form">
+            <label>Item <select name="itemId" id="stock-out-item" required><option value="">Select item</option></select></label>
+            <label>Quantity <input name="quantity" type="number" min="1" placeholder="Qty out" required /></label>
+            <label>Type <select name="movementType"><option value="dispense">Pharmacy dispensing</option><option value="usage">Department usage</option></select></label>
+            <label>Reason <input name="reason" placeholder="e.g. patient prescription" /></label>
+            <label>Reference <input name="reference" placeholder="Patient / department" /></label>
+            <button type="submit">Record stock out</button>
+          </form>
+        </div>
+        <div id="inventory-adjust" class="inventory-subpanel">
+          <h3>Adjust Stock</h3>
+          <form id="inventory-adjust-form" class="form">
+            <label>Item <select name="itemId" id="adjust-item" required><option value="">Select item</option></select></label>
+            <label>Change <input name="quantity" type="number" placeholder="-4 or +3" required /></label>
+            <label>Reason <input name="reason" placeholder="e.g. stock count" required /></label>
+            <button type="submit">Record adjustment</button>
+          </form>
+        </div>
+        <div id="inventory-suppliers" class="inventory-subpanel">
+          <h3>Suppliers</h3>
+          <form id="supplier-form" class="form">
+            <label>Supplier name <input name="name" placeholder="e.g. MedPlus" required /></label>
+            <label>Phone <input name="phone" placeholder="Phone" /></label>
+            <label>Email <input name="email" type="email" placeholder="Email" /></label>
+            <button type="submit">Add supplier</button>
+          </form>
+          <div id="supplier-list" class="cards"></div>
+        </div>
+        <div id="inventory-reports" class="inventory-subpanel">
+          <h3>Reports</h3>
+          <div id="inventory-report-list" class="cards"></div>
+        </div>
+      </section>
+      <section class="panel tab-panel" id="settings">
+  <h2>Settings</h2>
+  <div class="cards">
+    <article class="card-rich">
+      <h3>🏥 Clinic Profile</h3>
+      <form id="settings-form" class="form settings-form">
+        <input name="clinicName" placeholder="Clinic name" />
+        <input name="clinicAddress" placeholder="Clinic address" />
+        <div class="logo-upload-area"><input type="file" id="logo-file-input" accept="image/*" class="logo-input" /><div class="logo-preview-wrap" id="logo-preview-wrap" hidden><img id="logo-preview-img" alt="Logo preview" /></div><input name="clinicLogoUrl" id="logo-data-url-input" placeholder="Logo will be uploaded as base64" readonly /></div>
+        <input name="brandPrimaryColor" type="color" value="#66f2ea" />
+        <input name="brandAccentColor" type="color" value="#3b82f6" />
+        <button type="submit">Save clinic profile</button>
+      </form>
+    </article>
+
+    <article class="card-rich">
+      <h3>💳 Paystack (Online Payments)</h3>
+      <p class="hint">Enter your Paystack live keys to accept card, transfer, and USSD payments from patients.</p>
+      <form class="form" id="paystack-form">
+        <input name="paystackPublicKey" placeholder="Public key (pk_live_xxxxxxxx)" />
+        <input name="paystackSecretKey" type="password" placeholder="Secret key (sk_live_xxxxxxxx)" />
+        <button type="submit">Save Paystack keys</button>
+      </form>
+    </article>
+
+    <article class="card-rich">
+      <h3>🏦 Bank Transfer</h3>
+      <p class="hint">Share these details with patients who prefer manual bank transfers.</p>
+      <form class="form" id="bank-form">
+        <label style="display:flex;align-items:center;gap:8px;font-size:.85rem">
+          <input type="checkbox" name="bankTransferEnabled" checked /> Enable bank transfer for patients
+        </label>
+        <input name="bankName" placeholder="Bank name (e.g. GTBank)" />
+        <input name="bankAccountName" placeholder="Account name" />
+        <input name="bankAccountNumber" placeholder="Account number" />
+        <button type="submit">Save bank details</button>
+      </form>
+    </article>
+
+    <article class="card-rich">
+      <h3>📧 Email (SMTP)</h3>
+      <p class="hint">Required to send portal invites, appointment reminders, and payment receipts to patients.</p>
+      <form class="form" id="smtp-form">
+        <input name="smtpHost" placeholder="SMTP host (e.g. smtp.gmail.com)" />
+        <input name="smtpPort" type="number" value="587" placeholder="Port (587 for TLS, 465 for SSL)" />
+        <input name="smtpUser" placeholder="SMTP username (full email address)" />
+        <input name="smtpPass" type="password" placeholder="SMTP password" />
+        <p class="hint" style="margin:-8px 0 12px;font-size:.78rem">⚠️ For Gmail, use an <strong>App Password</strong> (not your regular password). Generate one at <a href="https://myaccount.google.com/apppasswords" target="_blank">myaccount.google.com/apppasswords</a></p>
+        <input name="smtpFromEmail" placeholder="From email address" />
+        <input name="smtpFromName" placeholder="From name (e.g. Celon Dental)" />
+        <button type="submit">Save SMTP settings</button>
+      </form>
+    </article>
+    <article class="card-rich" id="backup-card">
+      <h3>💾 Data Backup</h3>
+      <p class="hint">Download your clinic data for record-keeping or migration. Owner only. Exports patients, appointments, consultations, invoices, prescriptions, services, HMOs, referrals, staff, schedules, inventory, documents and audit logs.</p>
+      <div class="form" style="display:flex;gap:10px;margin-top:8px">
+        <button type="button" id="export-json-btn" class="tab" style="background:var(--purple-soft);color:var(--purple-strong);border:none;padding:10px 20px;border-radius:10px;cursor:pointer;font-weight:800">Download JSON</button>
+        <button type="button" id="export-csv-btn" class="tab" style="background:var(--purple-soft);color:var(--purple-strong);border:none;padding:10px 20px;border-radius:10px;cursor:pointer;font-weight:800">Download CSV</button>
+      </div>
+      <p id="export-result" class="hint"></p>
+    </article>
+    <article class="card-rich">
+      <h3>💬 Messaging & Wallet</h3>
+      <p class="hint">Send WhatsApp / SMS reminders and broadcasts to patients. Pre-fund your wallet via Paystack.</p>
+      <div id="messaging-settings-card" class="form" style="grid-template-columns:1fr">
+        <label style="display:flex;align-items:center;gap:8px;font-size:.85rem">
+          <input type="checkbox" name="messagingEnabled" id="messaging-enabled" /> Enable WhatsApp / SMS messaging
+        </label>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:#f8f5ff;border-radius:12px;margin-top:6px">
+          <strong style="font-size:1.2rem">₦<span id="wallet-balance-display">0</span></strong>
+          <span style="color:var(--text-tertiary);font-size:.82rem">wallet balance</span>
+          <button type="button" id="wallet-topup-btn" class="tab" style="background:var(--purple);color:#fff;border:none;padding:6px 16px;border-radius:8px;cursor:pointer;font-weight:700;margin-left:auto">Top Up</button>
+        </div>
+        <div style="margin-top:10px">
+          <label style="font-size:.85rem">SMS Sender ID
+            <input type="text" id="sms-sender-id" placeholder="e.g. CelonDental" style="width:100%;margin-top:2px" />
+            <small style="display:block;color:#b91c1c;margin-top:2px;font-size:.75rem">⚠️ Only use an approved Sender ID. Examples: Fidean, CelonDental</small>
+          </label>
+        </div>
+        <div style="margin-top:6px">
+          <a href="#" id="wallet-transactions-link" style="font-size:.82rem;color:var(--purple)">View wallet transactions →</a>
+        </div>
+      </div>
+  </div>
+            <h3>Notification Templates</h3>
+            <form id="template-form" class="form">
+              <select name="templateKey">
+                <option value="appointment_reminder">Appointment Reminder</option>
+                <option value="portal_invite">Portal Invite</option>
+                <option value="invoice_issued">Invoice Issued</option>
+                <option value="payment_received">Payment Received</option>
+              </select>
+              <textarea name="templateBody" placeholder="Template body (use {{patientName}}, {{date}}, {{amount}})" rows="4"></textarea>
+              <button type="submit">Save template</button>
+            </form>
+            <div id="template-preview" class="cards"></div>
+            <h3>Message Log</h3>
+            <div id="message-log-list" class="cards"></div>
+          </section>
+          <section class="panel tab-panel" id="reports">
+            <h2>Reports</h2>
+            <form id="report-filter" class="form">
+              <input name="from" type="date" />
+              <input name="to" type="date" />
+              <button type="submit">Load report</button>
+              <button type="button" id="export-csv">Export CSV</button>
+            </form>
+            <div class="report-summary" id="report-summary"></div>
+            <div class="report-chart" id="report-chart"></div>
+            <div id="report-table-wrapper">
+              <table id="report-table" class="data-table">
+                <thead><tr><th>Date</th><th>Revenue (₦)</th><th>Transactions</th></tr></thead>
+                <tbody id="report-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+    <div id="patient-dashboard" class="patient-workspace" hidden>
+      <header class="app-topbar">
+        <div class="topbar-brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <strong id="patient-portal-clinic-name">Patient Portal</strong>
+            <small>Patient Portal</small>
+          </div>
+        </div>
+        <button id="patient-dashboard-logout" type="button" class="secondary-action">Log out</button>
+      </header>
+      <section class="panel">
+        <h2>Patient portal</h2>
+        <div class="grid" id="patient-stats"></div>
+        <h3>Appointments</h3>
+        <div id="patient-appointments" class="cards"></div>
+        <h3>Prescriptions</h3>
+        <div id="patient-prescriptions" class="cards"></div>
+        <h3>Invoices</h3>
+        <div id="patient-invoices" class="cards"></div>
+        <h3>Documents</h3>
+        <div id="patient-documents" class="cards"></div>
+      </section>
+    </div>
+    <footer style="text-align:right;padding:8px 16px;font-size:10px;color:#1e3a5f;border-top:1px solid rgba(0,0,0,.04);margin-top:16px">Fidean Clinic OS v0.9.4</footer>
+    <!-- Private note modal (doctor-to-doctor reference with patient link + feedback) -->
+    <div class="modal-overlay" id="private-note-modal" hidden>
+      <div class="modal-card" style="max-width:520px">
+        <h3 style="margin-top:0">Send private note</h3>
+        <p class="hint" style="margin:0 0 10px">Leave a private reference for another doctor. They'll receive it as a message with a link to view the patient record and can reply with feedback.</p>
+        <div class="form" style="grid-template-columns:1fr">
+          <label>Recipient doctor
+            <select id="pn-recipient-select" class="edit-input"><option value="">Select doctor...</option></select>
+          </label>
+          <label>Patient (optional — links the note to the record)
+            <div class="patient-ac" id="pn-patient-ac"></div>
+          </label>
+          <label>Note
+            <textarea id="pn-body" rows="4" placeholder="Write your private note / reference..."></textarea>
+          </label>
+        </div>
+        <div class="notif-actions" style="margin-top:10px;text-align:right">
+          <button type="button" class="btn-outline" id="pn-cancel">Cancel</button>
+          <button type="button" class="btn" id="pn-send">Send note</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div class="success-toast" id="success-toast" hidden role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="/specialist-charts.js?v=fix-v10"></script>
+  <script src="/api-base.js"></script>
+  <script src="/app.js?v=tenant-crud-v01" type="module"></script>
+<div id="hmo-modal" class="modal-overlay" hidden>
+  <div class="modal-card">
+    <h3>Apply HMO Coverage</h3>
+    <p id="hmo-modal-invoice" class="hint"></p>
+    <label>Select HMO <select id="hmo-modal-select"><option value="">Loading...</option></select></label>
+    <label>Coverage amount (₦) <input id="hmo-modal-amount" type="number" min="0" value="0" /></label>
+    <div class="card-actions">
+      <button id="hmo-modal-cancel" style="background:transparent;color:var(--primary)" onclick="this.closest('.modal-overlay').style.cssText='display:none!important'">Cancel</button>
+      <button id="hmo-modal-confirm" class="paystack-btn" onclick="(async function(){const m=document.querySelector('#hmo-modal');const i=m.dataset.invoiceId;const s=document.querySelector('#hmo-modal-select');const o=s.options[s.selectedIndex];const a=Number(document.querySelector('#hmo-modal-amount').value);if(!o.value||a<=0){alert('Select HMO and enter amount');return}await fetch('/api/invoices/'+i,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('clinic_jwt')},body:JSON.stringify({hmoCoverageKobo:a,hmoInsuranceId:o.value})});m.style.cssText="display:none!important";location.reload()})()">Apply HMO</button>
+    </div>
+  </div>
+</div>
+<div id="pay-modal" class="modal-overlay" hidden>
+  <div class="modal-card">
+    <h3>Record Payment</h3>
+    <div id="pay-modal-invoice" class="card-meta"></div>
+    <label>Amount (₦) <input type="number" id="pay-modal-amount" min="1" value="0" /></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button id="pay-modal-cancel" style="background:transparent;color:var(--primary)" onclick="this.closest('.modal-overlay').style.cssText='display:none!important'">Cancel</button>
+      <button id="pay-modal-confirm" class="paystack-btn" onclick="(async function(){const m=document.querySelector('#pay-modal');const i=m.dataset.invoiceId;const a=Number(document.querySelector('#pay-modal-amount').value);if(!a||a<=0){alert('Enter amount');return}await fetch('/api/invoices/'+i+'/payment',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('clinic_jwt')},body:JSON.stringify({amountKobo:a})});m.style.cssText='display:none!important';location.reload()})()">Record Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- Wallet Top-Up Modal -->
+<div id="wallet-topup-modal" class="modal-overlay" hidden>
+  <div class="modal-card">
+    <h3>💰 Top Up Wallet</h3>
+    <p style="color:var(--text-tertiary);font-size:.85rem;margin:4px 0 12px">Enter the amount you want to fund your wallet. You'll be redirected to Paystack to complete payment.</p>
+    <label>Amount (₦) <input type="number" id="wallet-topup-amount" min="100" value="5000" step="100" /></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button style="background:transparent;color:var(--primary)" onclick="this.closest('.modal-overlay').style.cssText='display:none!important'">Cancel</button>
+      <button id="wallet-topup-confirm" class="paystack-btn" onclick="(async function(){const m=document.querySelector('#wallet-topup-modal');const a=Number(document.querySelector('#wallet-topup-amount').value);if(!a||a<100){alert('Minimum top-up is ₦100');return}try{const r=await fetch('/api/wallet/topup',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('clinic_jwt')},body:JSON.stringify({amount:a})});const d=await r.json();if(d.authorizationUrl){window.location.href=d.authorizationUrl}else{alert(d.error||'Top-up failed')}}catch(e){alert('Top-up failed: '+e.message)}m.style.cssText='display:none!important'})()">Proceed to Paystack</button>
+    </div>
+  </div>
+</div>
+</div>
+</main></body></html>

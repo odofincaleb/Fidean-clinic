@@ -6,6 +6,8 @@ import type {
   Branch,
   HmoInsurance,
   ClinicSettings,
+  ClinicalRequest,
+  ClinicalRequestItem,
   DoctorSchedule,
   Encounter,
   InventoryItem,
@@ -44,6 +46,9 @@ import type {
   QueueEntryInput,
   QueueListFilters,
   BranchInput,
+  ClinicalRequestInput,
+  ClinicalRequestReleaseItem,
+  ClinicalRequestCloseItem,
   ClinicRepository,
   DoctorScheduleInput,
   EncounterInput,
@@ -110,6 +115,7 @@ export class MemoryClinicRepository implements ClinicRepository {
   private inventoryItems = new Map<string, InventoryItem>();
   private inventoryBatches = new Map<string, InventoryBatch>();
   private inventoryMovements = new Map<string, InventoryMovement>();
+  private clinicalRequests = new Map<string, ClinicalRequest>();
   private suppliers = new Map<string, Supplier>();
   private walletTransactions = new Map<string, WalletTransaction>();
 
@@ -132,6 +138,11 @@ export class MemoryClinicRepository implements ClinicRepository {
     const next = { ...tenant, ...patch };
     this.tenants.set(tenantId, next);
     return next;
+  }
+
+  async deleteTenant(tenantId: string): Promise<void> {
+    requireEntity(this.tenants.get(tenantId), 'TENANT_NOT_FOUND');
+    this.tenants.delete(tenantId);
   }
 
   async listBranches(tenantId: string): Promise<Branch[]> {
@@ -306,6 +317,7 @@ export class MemoryClinicRepository implements ClinicRepository {
       branchId: input.branchId,
       patientId: input.patientId,
       doctorMemberId: input.doctorMemberId,
+      serviceIds: input.serviceIds,
       serviceName: input.serviceName,
       startsAt: input.startsAt,
       status: 'requested',
@@ -435,6 +447,7 @@ export class MemoryClinicRepository implements ClinicRepository {
       inventoryItems: await this.listInventoryItems(tenantId),
       inventoryBatches: await this.listInventoryBatches(tenantId),
       inventoryMovements: await this.listInventoryMovements(tenantId),
+      clinicalRequests: await this.listClinicalRequests(tenantId),
       suppliers: await this.listSuppliers(tenantId),
       auditLogs: await this.listAuditLogs(tenantId),
       offlineSync: true,
@@ -745,6 +758,7 @@ export class MemoryClinicRepository implements ClinicRepository {
       patientId: input.patientId,
       appointmentId: input.appointmentId,
       encounterId: input.encounterId,
+      clinicalRequestId: input.clinicalRequestId,
       invoiceNumber: `INV-${this.invoiceSeq.toString().padStart(5, '0')}`,
       lines: input.lines,
       currency: input.currency ?? 'NGN',
@@ -1312,6 +1326,154 @@ export class MemoryClinicRepository implements ClinicRepository {
     return supplier;
   }
 
+  async listClinicalRequests(tenantId: string, filters?: { patientId?: string; status?: ClinicalRequest['status'] }): Promise<ClinicalRequest[]> {
+    return [...this.clinicalRequests.values()]
+      .filter((cr) => cr.tenantId === tenantId)
+      .filter((cr) => (filters?.patientId ? cr.patientId === filters.patientId : true))
+      .filter((cr) => (filters?.status ? cr.status === filters.status : true))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async getClinicalRequest(requestId: string): Promise<ClinicalRequest | undefined> {
+    return this.clinicalRequests.get(requestId);
+  }
+
+  async createClinicalRequest(input: ClinicalRequestInput): Promise<ClinicalRequest> {
+    if (!this.tenants.has(input.tenantId)) throw notFound('TENANT_NOT_FOUND');
+    const branch = this.branches.get(input.branchId);
+    if (!branch || branch.tenantId !== input.tenantId) throw notFound('BRANCH_NOT_FOUND');
+    const patient = this.patients.get(input.patientId);
+    if (!patient || patient.tenantId !== input.tenantId) throw notFound('PATIENT_NOT_FOUND');
+    const items: ClinicalRequestItem[] = this.inventoryItems && input.items.map((item) => {
+      const inv = [...this.inventoryItems.values()].find((i) => i.id === item.inventoryItemId);
+      if (!inv) throw notFound(`INVENTORY_ITEM_NOT_FOUND: ${item.inventoryItemId}`);
+      if (item.qtyRequested <= 0) throw httpError('QUANTITY_MUST_BE_POSITIVE', 400);
+      return {
+        inventoryItemId: inv.id,
+        itemName: inv.name,
+        unit: inv.unit,
+        unitPriceKobo: inv.sellingPriceKobo ?? 0,
+        qtyRequested: item.qtyRequested,
+        qtyApproved: item.qtyRequested,
+        qtyReleased: 0,
+        qtyUsed: 0,
+        qtyReturned: 0,
+        qtyWasted: 0,
+      };
+    });
+    const nowIso = now();
+    const request: ClinicalRequest = {
+      id: nanoid(),
+      tenantId: input.tenantId,
+      branchId: input.branchId,
+      patientId: input.patientId,
+      encounterId: input.encounterId,
+      requesterMemberId: input.requesterMemberId,
+      approvedByMemberId: input.requesterMemberId, // auto-approval
+      procedureNotes: input.procedureNotes,
+      items,
+      status: 'approved',
+      approvedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    this.clinicalRequests.set(request.id, request);
+    return request;
+  }
+
+  async releaseClinicalRequest(requestId: string, items: ClinicalRequestReleaseItem[]): Promise<ClinicalRequest> {
+    const current = requireEntity(this.clinicalRequests.get(requestId), 'CLINICAL_REQUEST_NOT_FOUND');
+    if (current.status === 'closed' || current.status === 'cancelled') throw httpError('CLINICAL_REQUEST_NOT_ACTIVE', 409);
+    const nextItems = current.items.map((item) => {
+      const release = items.find((r) => r.inventoryItemId === item.inventoryItemId);
+      if (!release) return item;
+      if (release.qtyReleased < 0 || release.qtyReleased > item.qtyApproved - item.qtyReleased) {
+        throw httpError('RELEASE_QUANTITY_INVALID', 400);
+      }
+      return { ...item, qtyReleased: item.qtyReleased + release.qtyReleased };
+    });
+    const hasPartial = nextItems.some((item) => item.qtyReleased < item.qtyApproved);
+    const status = hasPartial ? 'partially_released' : 'released';
+    const next: ClinicalRequest = {
+      ...current,
+      items: nextItems,
+      status,
+      releasedAt: status === 'released' ? now() : current.releasedAt,
+      updatedAt: now(),
+    };
+    this.clinicalRequests.set(requestId, next);
+    return next;
+  }
+
+  async closeClinicalRequest(
+    requestId: string,
+    items: ClinicalRequestCloseItem[],
+    closedByMemberId: string,
+  ): Promise<{ request: ClinicalRequest; invoice: Invoice }> {
+    const current = requireEntity(this.clinicalRequests.get(requestId), 'CLINICAL_REQUEST_NOT_FOUND');
+    if (current.status !== 'released' && current.status !== 'partially_released') {
+      throw httpError('CLINICAL_REQUEST_NOT_RELEASED', 409);
+    }
+    const closeMap = new Map(items.map((i) => [i.inventoryItemId, i]));
+    const reference = `CLINICAL-${requestId}`;
+    const lines: any[] = [];
+    const inventoryDeductions: any[] = [];
+    const nextItems = current.items.map((item) => {
+      const close = closeMap.get(item.inventoryItemId);
+      if (!close) return item;
+      if (close.qtyUsed < 0 || close.qtyReturned < 0 || close.qtyWasted < 0) throw httpError('CLOSE_QUANTITY_INVALID', 400);
+      if (close.qtyUsed + close.qtyReturned + close.qtyWasted !== item.qtyReleased) throw httpError('CLOSE_QUANTITY_MISMATCH', 400);
+      const inv = [...this.inventoryItems.values()].find((i) => i.id === item.inventoryItemId);
+      if (!inv) throw notFound('INVENTORY_ITEM_NOT_FOUND');
+      let runningStock = inv.currentStock;
+      const recordMove = (movementType: InventoryMovement['movementType'], qty: number, reason: string) => {
+        const prev = runningStock;
+        const delta = movementType === 'return' ? qty : -qty;
+        const nextStock = Math.max(0, prev + delta);
+        this.inventoryItems.set(inv.id, { ...inv, currentStock: nextStock, updatedAt: now() });
+        runningStock = nextStock;
+        const movement: InventoryMovement = {
+          id: nanoid(), tenantId: current.tenantId, itemId: inv.id, movementType,
+          quantity: qty, reference, reason, previousQuantity: prev, newQuantity: nextStock,
+          createdByMemberId: closedByMemberId, createdAt: now(),
+        };
+        this.inventoryMovements.set(movement.id, movement);
+      };
+      if (close.qtyUsed > 0) {
+        recordMove('usage', close.qtyUsed, 'Clinical request — used in procedure');
+        lines.push({ description: item.itemName, quantity: close.qtyUsed, unitPriceKobo: item.unitPriceKobo, inventoryItemId: inv.id });
+        inventoryDeductions.push({ itemId: inv.id, name: item.itemName, quantity: close.qtyUsed, unitPriceKobo: item.unitPriceKobo, deducted: true });
+      }
+      if (close.qtyWasted > 0) recordMove('usage', close.qtyWasted, 'Clinical request — wasted/damaged (not billed)');
+      if (close.qtyReturned > 0) recordMove('return', close.qtyReturned, 'Clinical request — unused return');
+      return { ...item, qtyUsed: close.qtyUsed, qtyReturned: close.qtyReturned, qtyWasted: close.qtyWasted };
+    });
+    const totals = finalizeInvoiceFields({ lines, discountKobo: 0, taxKobo: 0 });
+    this.invoiceSeq += 1;
+    const invoice: Invoice = {
+      id: nanoid(), tenantId: current.tenantId, branchId: current.branchId, patientId: current.patientId,
+      encounterId: current.encounterId, clinicalRequestId: requestId,
+      invoiceNumber: `INV-${this.invoiceSeq.toString().padStart(5, '0')}`,
+      lines, currency: 'NGN', issuedAt: undefined, createdAt: now(),
+      hmoCoverageKobo: 0,
+      ...totals, inventoryDeductions: inventoryDeductions.length ? inventoryDeductions : undefined,
+    };
+    this.invoices.set(invoice.id, invoice);
+    const closedAt = now();
+    const next: ClinicalRequest = {
+      ...current, items: nextItems, status: 'closed', invoiceId: invoice.id, closedAt, updatedAt: closedAt,
+    };
+    this.clinicalRequests.set(requestId, next);
+    return { request: next, invoice };
+  }
+
+  async cancelClinicalRequest(requestId: string): Promise<ClinicalRequest> {
+    const current = requireEntity(this.clinicalRequests.get(requestId), 'CLINICAL_REQUEST_NOT_FOUND');
+    if (current.status === 'closed') throw httpError('CLINICAL_REQUEST_CLOSED', 409);
+    const next: ClinicalRequest = { ...current, status: 'cancelled', updatedAt: now() };
+    this.clinicalRequests.set(requestId, next);
+    return next;
+  }
 
   async close(): Promise<void> {}
 }

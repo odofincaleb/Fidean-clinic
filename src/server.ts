@@ -22,8 +22,10 @@ import { registerReferralsRoutes } from './routes/referrals.js';
 import { registerStaffMessagesRoutes } from './routes/staff-messages.js';
 import { registerUploadRoutes } from './routes/upload.js';
 import { registerInventoryRoutes } from './routes/inventory.js';
+import { registerClinicalRequestRoutes } from './routes/clinicalRequests.js';
 import { registerHmoRoutes } from './routes/hmo.js';
-import { queuePatientNotification, staffAudit, audit } from './domain/clinicEvents.js';
+import { registerPublicBookingRoutes } from './routes/public-booking.js';
+import { queuePatientNotification, queueDoctorNotification, staffAudit, audit } from './domain/clinicEvents.js';
 import { assertBranchAccess, assertCan, canPerform, memberCan } from './auth/rbac.js';
 import { hasRole } from './domain/types.js';
 import { httpError } from './http/errors.js';
@@ -184,7 +186,17 @@ export function buildServer(options?: { repository?: ClinicRepository }) {
 
   app.register(multipart);
 app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'] });
-  app.register(staticPlugin, { root: join(rootDir, 'public'), prefix: '/' });
+  app.register(staticPlugin, {
+    root: join(rootDir, 'public'),
+    prefix: '/',
+    // TASK-039: never let the HTML shell or the service worker script sit stale in
+    // any cache. Version-busted app.js/style.css keep normal static caching.
+    setHeaders(reply, path) {
+      if (path.endsWith('/index.html') || path.endsWith('/sw.js')) {
+        reply.header('Cache-Control', 'no-cache, no-store, must-revalidate');
+      }
+    },
+  });
 
   app.get('/health', async () => ({ ok: true, service: SERVICE_NAME, version: SERVICE_VERSION }));
 
@@ -202,8 +214,10 @@ app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POS
   registerReferralsRoutes(app, repo);
   registerStaffMessagesRoutes(app, repo);
   registerInventoryRoutes(app, repo);
+  registerClinicalRequestRoutes(app, repo);
   registerUploadRoutes(app);
   registerHmoRoutes(app, repo);
+  registerPublicBookingRoutes(app, repo);
 
   // Super Admin: list all tenants
   app.get('/api/super-admin/tenants', async (request) => {
@@ -232,6 +246,29 @@ app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POS
     return { ok: true, tenants: result };
   });
 
+  // Super Admin: enable or disable a tenant.
+  app.patch('/api/super-admin/tenants/:tenantId', async (request) => {
+    const auth = await requireAuth(request, repo);
+    if (auth.member.role !== 'super_admin') throw httpError('FORBIDDEN', 403);
+    const params = z.object({ tenantId: z.string().min(1) }).parse(request.params);
+    const body = z.object({ status: z.enum(['active', 'suspended']) }).parse(request.body);
+    const tenant = await repo.updateTenant(params.tenantId, { status: body.status });
+    return { ok: true, tenant };
+  });
+
+  // Super Admin: permanently delete a tenant and its cascade-owned data.
+  app.delete('/api/super-admin/tenants/:tenantId', async (request) => {
+    const auth = await requireAuth(request, repo);
+    if (auth.member.role !== 'super_admin') throw httpError('FORBIDDEN', 403);
+    const params = z.object({ tenantId: z.string().min(1) }).parse(request.params);
+    const body = z.object({ confirmSlug: z.string().min(2) }).parse(request.body);
+    const tenant = await repo.getTenant(params.tenantId);
+    if (!tenant) throw httpError('TENANT_NOT_FOUND', 404);
+    if (body.confirmSlug !== tenant.slug) throw httpError('TENANT_DELETE_CONFIRMATION_MISMATCH', 400);
+    await repo.deleteTenant(tenant.id);
+    return { ok: true, deletedTenantId: tenant.id, slug: tenant.slug };
+  });
+
   // Super Admin: get tenant access token
   app.post('/api/super-admin/tenant-access', async (request) => {
     const auth = await requireAuth(request, repo);
@@ -240,6 +277,7 @@ app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POS
     const tenants = await repo.listTenants();
     const tenant = tenants.find(t => t.slug === body.slug);
     if (!tenant) throw httpError('TENANT_NOT_FOUND', 404);
+    if (tenant.status === 'suspended') throw httpError('TENANT_DISABLED', 403);
     const members = await repo.listMembers(tenant.id);
     // Find or create an admin membership for the super admin
     let member = members.find(m => m.email === auth.member.email);
@@ -266,7 +304,7 @@ app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POS
     const [
       patients, appointments, encounters, invoices, services, branches, members, prescriptions,
       hmoInsurances, doctorSchedules, referrals, patientDocuments, patientAccounts,
-      inventoryItems, inventoryMovements, inventoryBatches, suppliers,
+      inventoryItems, inventoryMovements, inventoryBatches, suppliers, clinicalRequests,
       notificationJobs, auditLogs, settings,
     ] = await Promise.all([
       repo.listPatients(tenantId),
@@ -286,6 +324,7 @@ app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POS
       repo.listInventoryMovements(tenantId),
       repo.listInventoryBatches(tenantId),
       repo.listSuppliers(tenantId),
+      repo.listClinicalRequests(tenantId),
       repo.listNotificationJobs(tenantId),
       repo.listAuditLogs(tenantId),
       repo.getSettings(tenantId),
@@ -297,7 +336,7 @@ app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POS
       data: {
         patients, appointments, encounters, invoices, services, branches, members, prescriptions,
         hmoInsurances, doctorSchedules, referrals, patientDocuments, patientAccounts,
-        inventoryItems, inventoryMovements, inventoryBatches, suppliers,
+        inventoryItems, inventoryMovements, inventoryBatches, suppliers, clinicalRequests,
         notificationJobs, auditLogs, settings,
       },
     };
@@ -309,6 +348,8 @@ app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POS
     if (url.startsWith('/api/') || url.startsWith('/health') || url.startsWith('/style.css') || url.startsWith('/app.js') || url.startsWith('/sw.js') || url.startsWith('/offline-') || url.startsWith('/favicon') || url.startsWith('/robots.txt')) {
       return reply.code(404).send({ message: `Route ${_request.method}:${url} not found`, error: 'Not Found', statusCode: 404 });
     }
+    // TASK-039: navigation responses for the SPA shell must never be cached stale.
+    reply.header('Cache-Control', 'no-cache, no-store, must-revalidate');
     return reply.sendFile('index.html');
   });
 
@@ -591,6 +632,13 @@ app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POS
       subject: 'Appointment booked',
       body: `Appointment ${appointment.serviceName} was created.`,
     });
+    await queueDoctorNotification(repo, {
+      tenantId: auth.tenantId,
+      doctorMemberId: appointment.doctorMemberId,
+      type: 'appointment_created',
+      subject: 'New appointment booked',
+      body: `A new ${appointment.serviceName} appointment has been booked for ${appointment.startsAt}.`,
+    });
     await audit(repo, { tenantId: auth.tenantId, ...staffAudit(auth.member.id), action: 'appointment_created', objectType: 'appointment', objectId: appointment.id });
     return reply.code(201).send({ ok: true, appointment });
   });
@@ -673,7 +721,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(`[BOOT] fidean-clinic-saas listening on ${host}:${port}`);
     })
     .catch((error) => {
-      console.error(error);
-      process.exit(1);
-    });
+    console.error(error);
+    process.exit(1);
+  });
 }

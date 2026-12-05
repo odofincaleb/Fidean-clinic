@@ -1,6 +1,6 @@
 import type { ClinicRepository, AppointmentInput } from '../repositories/ClinicRepository.js';
 import { httpError } from '../http/errors.js';
-import { assertDoctorForBooking, assertNoConflicts, matchingSchedule, resolveDurationMinutes } from './availability.js';
+import { assertDoctorForBooking, assertNoConflicts, matchingSchedule, resolveDurationForServices, resolveDurationMinutes } from './availability.js';
 
 export async function assertAppointmentFits(repo: ClinicRepository, input: AppointmentInput, ignoreAppointmentId?: string): Promise<void> {
   const [schedules, appointments, services] = await Promise.all([
@@ -8,8 +8,8 @@ export async function assertAppointmentFits(repo: ClinicRepository, input: Appoi
     repo.listAppointments(input.tenantId),
     repo.listServices(input.tenantId),
   ]);
-  const durationMinutes = resolveDurationMinutes({ serviceId: input.serviceId, serviceName: input.serviceName }, services);
-  const durationFor = (item: typeof appointments[number]) => resolveDurationMinutes({ serviceName: item.serviceName }, services);
+  const durationMinutes = input.serviceIds?.length ? resolveDurationForServices(input.serviceIds, input.serviceName, services) : resolveDurationMinutes({ serviceId: input.serviceId, serviceName: input.serviceName }, services);
+  const durationFor = (item: typeof appointments[number]) => resolveDurationForServices(item.serviceIds, item.serviceName, services);
   if (input.doctorMemberId) {
     const doctor = await repo.getMember(input.doctorMemberId);
     if (!doctor || doctor.tenantId !== input.tenantId) throw httpError('INVALID_DOCTOR', 404);

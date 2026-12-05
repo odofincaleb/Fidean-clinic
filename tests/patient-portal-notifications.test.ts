@@ -11,6 +11,7 @@ async function clinic() {
   const owner = await repo.addMember({ tenantId: tenant.id, email: 'owner@x.com', role: 'owner' });
   const receptionist = await repo.addMember({ tenantId: tenant.id, email: 'desk@x.com', role: 'receptionist', branchIds: [lekki.id] });
   const doctor = await repo.addMember({ tenantId: tenant.id, email: 'doc@x.com', role: 'doctor', branchIds: [lekki.id] });
+  await repo.createDoctorSchedule({ tenantId: tenant.id, branchId: lekki.id, doctorMemberId: doctor.id, weekday: 1, startsAt: '09:00', endsAt: '17:00', slotMinutes: 30 });
   const patient = await repo.createPatient({ tenantId: tenant.id, firstName: 'Ada', phone: '+2348011111111', email: 'ada@example.com' });
   const other = await repo.createPatient({ tenantId: tenant.id, firstName: 'Other', phone: '+2348022222222' });
   const app = buildServer({ repository: repo });
@@ -19,6 +20,61 @@ async function clinic() {
 }
 
 describe('Phase 3B patient portal, notifications, billing hardening', () => {
+  it('Appointment booking queues separate patient and booked-doctor notifications', async () => {
+    const { app, staff, tenant, lekki, patient, doctor, repo } = await clinic();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/appointments',
+      headers: staff,
+      payload: {
+        tenantId: tenant.id,
+        branchId: lekki.id,
+        patientId: patient.id,
+        doctorMemberId: doctor.id,
+        startsAt: '2026-09-14T10:00:00.000Z',
+        serviceName: 'Consultation',
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const jobs = await repo.listNotificationJobs(tenant.id, { type: 'appointment_created' });
+    expect(jobs.map((job) => job.recipient)).toEqual(expect.arrayContaining(['ada@example.com', 'doc@x.com']));
+    expect(jobs.find((job) => job.recipient === 'doc@x.com')?.memberId).toBe(doctor.id);
+    await app.close();
+  });
+
+  it('Appointment booking without a doctor queues only the patient notification', async () => {
+    const { app, staff, tenant, lekki, patient, repo } = await clinic();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/appointments',
+      headers: staff,
+      payload: { tenantId: tenant.id, branchId: lekki.id, patientId: patient.id, startsAt: '2026-09-14T11:00:00.000Z', serviceName: 'Consultation' },
+    });
+    expect(created.statusCode).toBe(201);
+    const jobs = await repo.listNotificationJobs(tenant.id, { type: 'appointment_created' });
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0].recipient).toBe('ada@example.com');
+    await app.close();
+  });
+
+  it('Appointment booking does not queue an invalid doctor recipient', async () => {
+    const { app, staff, tenant, lekki, patient, repo } = await clinic();
+    const doctor = await repo.addMember({ tenantId: tenant.id, email: 'doctor-without-email', role: 'doctor', branchIds: [lekki.id] });
+    await repo.createDoctorSchedule({ tenantId: tenant.id, branchId: lekki.id, doctorMemberId: doctor.id, weekday: 1, startsAt: '09:00', endsAt: '17:00', slotMinutes: 30 });
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/appointments',
+      headers: staff,
+      payload: { tenantId: tenant.id, branchId: lekki.id, patientId: patient.id, doctorMemberId: doctor.id, startsAt: '2026-09-14T11:30:00.000Z', serviceName: 'Consultation' },
+    });
+    expect(created.statusCode).toBe(201);
+    const jobs = await repo.listNotificationJobs(tenant.id, { type: 'appointment_created' });
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0].recipient).toBe('ada@example.com');
+    await app.close();
+  });
+
+
   it('Invoice payment exceeding balance is rejected with PAYMENT_EXCEEDS_BALANCE', async () => {
     const { app, staff, lekki, patient, tenant } = await clinic();
     const created = await app.inject({

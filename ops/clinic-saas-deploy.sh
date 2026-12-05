@@ -99,6 +99,53 @@ if ! "$ESB" src/server.ts --bundle --platform=node --format=esm \
 fi
 ok "syntax + imports clean"
 
+# ── 2b. DB migration guard (no restart on code whose migrations are missing) ─
+# A deploy of NEW backend code that queries tables created by an un-applied
+# migration will boot into a state where every such query 500s (e.g. the
+# clinical_requests snapshot failure). Refuse to start the new code until the
+# DB is ready for it. CHEAT_SKIP_MIGRATION=1 bypasses (debug only).
+step "Checking the database has the latest migration's objects..."
+if [ "${CHEAT_SKIP_MIGRATION:-0}" = "1" ]; then
+  ok "CHEAT_SKIP_MIGRATION set — skipping DB migration guard (debug only)"
+elif command -v psql >/dev/null 2>&1 && command -v sudo >/dev/null 2>&1 && sudo -n -u postgres psql -Atqc "SELECT 1" clinic >/dev/null 2>&1; then
+  # Expected objects after 018_clinical_requests.sql. If any is missing the app
+  # code (which references them) must NOT restart yet.
+  MISSING=$(sudo -u postgres psql -Atqc "
+    SELECT 'clinical_requests' FROM pg_tables WHERE schemaname='public' AND tablename='clinical_requests'
+    UNION ALL
+    SELECT 'clinical_request_items' FROM pg_tables WHERE schemaname='public' AND tablename='clinical_request_items'
+    UNION ALL
+    SELECT 'invoices.clinical_request_id' FROM information_schema.columns WHERE table_schema='public' AND table_name='invoices' AND column_name='clinical_request_id';
+  " clinic 2>/dev/null | wc -l | tr -d ' ')
+  if [ "$MISSING" = "3" ]; then
+    ok "DB migration objects present (clinical_requests + items + invoices column)"
+    # Tables existing is not enough — the app role must be able to READ them.
+    # A migration run as postgres leaves tables owned by postgres with no grants
+    # for the app role → /snapshot 500s invisibly (the 2026-11-06 stuck-loading).
+    step "Verifying the app role (clinic) can read the migrated objects..."
+    APP_READ=$(sudo -u postgres psql -Atqc "SET ROLE clinic; SELECT count(*) FROM clinical_requests; SELECT count(*) FROM clinical_request_items;" clinic 2>/dev/null | paste -sd ',' -)
+    if [ "$APP_READ" = "0,0" ] || [ "$APP_READ" = "0" ]; then
+      ok "app role can read migrated objects (clinic query result: $APP_READ)"
+    else
+      bad "app role cannot read the migrated tables (result: '$APP_READ')."
+      echo "         Fix the grants, e.g.:"
+      echo "           sudo -u postgres psql -d clinic -c \"GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO clinic; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO clinic;\""
+      exit 1
+    fi
+  else
+    bad "database migration 018 is NOT fully applied (found $MISSING/3 objects)."
+    echo "         Deploying new code now would 500 on every /snapshot (the 14:38 outage)."
+    echo "         Apply the migration first, e.g.:"
+    echo "           sudo -u postgres psql -d clinic -f $APP_DIR/docs/migrations/018_clinical_requests.sql"
+    echo "           sudo -u postgres psql -d clinic_staging -f $APP_DIR/docs/migrations/018_clinical_requests.sql"
+    exit 1
+  fi
+else
+  bad "cannot run the DB guard (psql/sudo/postgres unavailable) — refusing to auto-restart blindly"
+  echo "         Re-run with CHEAT_SKIP_MIGRATION=1 only if you have verified the DB another way."
+  exit 1
+fi
+
 # ── 3. Record current revision for rollback ─────────────────────────────────
 REV=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 DIRTY=$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')

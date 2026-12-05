@@ -3,9 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Fidean Clinic SaaS</title>
+  <title>Clinicapp.ng | Clinic management software for growing healthcare practices</title>
+  <meta name="description" content="Clinicapp.ng brings patient records, appointments, clinical workflows, billing, inventory, messaging and patient access into one clinic operations workspace.">
+  <meta property="og:title" content="Clinicapp.ng | Run your clinic from one connected workspace">
+  <meta property="og:description" content="A practical clinic operations platform for appointments, patients, clinical care, billing, inventory, communication and patient portals.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://clinicapp.ng/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Clinicapp.ng | Run your clinic from one connected workspace">
+  <meta name="twitter:description" content="Appointments, patient records, clinical care, billing, inventory, messaging and patient access in one clinic operations workspace.">
+  <link rel="canonical" href="https://clinicapp.ng/">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%233c2dc4'/></svg>" />
-  <link rel="stylesheet" href="/style.css?v=75" />
+  <link rel="stylesheet" href="/style.css?v=draft-persist-v01" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -23,7 +32,97 @@
       </div>
     </div>
     <style>@keyframes loadPulse{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}</style>
-    <!-- Super Admin Login — / -->
+
+    <!-- Public marketing homepage — / -->
+    <section class="clinic-home" id="clinic-home-view" hidden aria-labelledby="clinic-home-title">
+      <a class="clinic-skip-link" href="#clinic-home-main">Skip to main content</a>
+      <header class="clinic-home-nav">
+        <a class="clinic-brand" href="/" aria-label="Clinicapp.ng home">
+          <span class="clinic-brand-mark" aria-hidden="true">+</span>
+          <span>Clinicapp<span>.ng</span></span>
+        </a>
+        <nav class="clinic-home-links" aria-label="Main navigation">
+          <a href="#clinic-modules">Platform</a>
+          <a href="#clinic-workflows">How it works</a>
+          <a href="#clinic-faq">FAQs</a>
+        </nav>
+        <div class="clinic-nav-actions">
+          <a href="/admin" class="clinic-nav-login">Sign in</a>
+          <a href="/register" class="clinic-nav-cta">Set up your clinic</a>
+        </div>
+      </header>
+
+      <div id="clinic-home-main" class="clinic-home-main" tabindex="-1">
+        <section class="clinic-hero" id="clinic-top">
+          <div class="clinic-hero-copy">
+            <p class="clinic-eyebrow"><span class="clinic-eyebrow-dot"></span> Clinic operations, without the chaos</p>
+            <h1 id="clinic-home-title">Run your clinic from one calm, connected workspace.</h1>
+            <p class="clinic-hero-lead">Clinicapp.ng brings patient records, appointments, clinical notes, billing, inventory, team workflows and patient access into one practical system built for growing clinics.</p>
+            <div class="clinic-hero-actions">
+              <a class="clinic-primary-btn" href="/register">Create your clinic workspace <span aria-hidden="true">→</span></a>
+              <a class="clinic-secondary-btn" href="https://wa.me/2348141041881?text=I%27d%20like%20a%20Clinicapp.ng%20walkthrough" target="_blank" rel="noopener">Book a walkthrough</a>
+            </div>
+            <p class="clinic-hero-note">For medical, dental, diagnostic and specialist clinics. Start with the workflows you need and grow from there.</p>
+          </div>
+          <div class="clinic-product-preview" aria-label="Clinicapp.ng workspace preview">
+            <div class="clinic-preview-topbar"><span class="preview-dot purple"></span><span class="preview-dot cyan"></span><span class="preview-dot green"></span><span class="preview-title">Clinic overview</span><span class="preview-live">● LIVE WORKSPACE</span></div>
+            <div class="clinic-preview-body">
+              <aside class="clinic-preview-sidebar"><strong>Clinicapp</strong><span class="preview-active">Overview</span><span>Appointments</span><span>Patients</span><span>Clinical care</span><span>Billing</span><span>Inventory</span></aside>
+              <div class="clinic-preview-main">
+                <div class="preview-heading"><div><small>YOUR CLINIC WORKSPACE</small><h2>Today's operations</h2></div><span class="preview-date">All branches ▾</span></div>
+                <div class="preview-stat-grid"><div><small>Appointments</small><strong>Manage the day</strong><span class="preview-line purple-line"></span></div><div><small>Patient records</small><strong>One shared record</strong><span class="preview-line cyan-line"></span></div><div><small>Team access</small><strong>Role controlled</strong><span class="preview-line green-line"></span></div></div>
+                <div class="preview-lower"><div class="preview-panel"><div class="preview-panel-head"><strong>Clinic workflow</strong><span>View all →</span></div><div class="preview-row"><i class="preview-icon purple-bg">↗</i><span><b>Appointments & queues</b><small>Keep the front desk moving</small></span><em>Ready</em></div><div class="preview-row"><i class="preview-icon cyan-bg">✓</i><span><b>Consultations & notes</b><small>Keep care connected to the record</small></span><em>Ready</em></div><div class="preview-row"><i class="preview-icon green-bg">₦</i><span><b>Billing & stock</b><small>Know what is due and what is available</small></span><em>Ready</em></div></div><div class="preview-ring"><div class="ring"><span>ONE<br><b>WORKSPACE</b></span></div><small>Less chasing.<br>More clinical focus.</small></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="clinic-proof-strip" aria-label="Platform highlights">
+          <div><strong>17</strong><span>clinical and operations modules</span></div>
+          <div><strong>Multi-branch</strong><span>ready for growing practices</span></div>
+          <div><strong>Offline-ready</strong><span>PWA workflow with sync support</span></div>
+          <div><strong>Role-based</strong><span>staff and patient access controls</span></div>
+        </section>
+
+        <section class="clinic-section clinic-problem" id="clinic-workflows">
+          <div class="clinic-section-intro"><p class="clinic-eyebrow">The everyday problem</p><h2>Your clinic should not depend on memory, scattered chats and five different spreadsheets.</h2><p>When the front desk, clinicians, pharmacy, accounts team and patients work from disconnected information, small gaps become missed appointments, slow follow-ups and unclear numbers.</p></div>
+          <div class="clinic-problem-grid"><article><span>01</span><h3>Information gets scattered</h3><p>Patient history, appointment details, clinical notes and documents should follow the patient—not live in separate folders.</p></article><article><span>02</span><h3>Teams lose visibility</h3><p>Owners need the big picture while each staff member sees the work and information relevant to their role.</p></article><article><span>03</span><h3>Operations become reactive</h3><p>Queues, stock, billing and follow-ups are easier to manage when the workflow is visible before something becomes urgent.</p></article></div>
+        </section>
+
+        <section class="clinic-section clinic-modules" id="clinic-modules">
+          <div class="clinic-section-intro centered"><p class="clinic-eyebrow">One connected platform</p><h2>Everything your clinic needs to move from intake to follow-up.</h2><p>Use the modules together, instead of stitching together separate tools that were never designed to share the same clinic record.</p></div>
+          <div class="clinic-module-grid"><article class="clinic-module-card featured"><div class="module-number">01</div><div class="module-icon">◎</div><h3>Patients & appointments</h3><p>Register patients, manage records, book appointments, handle walk-ins and keep the day’s queue visible.</p><ul><li>Patient records and search</li><li>Calendar, schedules and availability</li><li>Walk-in queue and public booking</li></ul></article><article class="clinic-module-card"><div class="module-number">02</div><div class="module-icon">✚</div><h3>Clinical care</h3><p>Keep consultations, notes, prescriptions, referrals and patient documents connected to the same record.</p><ul><li>Encounters and clinical notes</li><li>Prescriptions and specialist workflows</li><li>Documents and referrals</li></ul></article><article class="clinic-module-card"><div class="module-number">03</div><div class="module-icon">₦</div><h3>Billing, HMO & payments</h3><p>Give your team a clearer view of invoices, payments, balances and HMO-related work.</p><ul><li>Invoices and payment recording</li><li>HMO workflows</li><li>Financial reports and ledger</li></ul></article><article class="clinic-module-card"><div class="module-number">04</div><div class="module-icon">▦</div><h3>Pharmacy & inventory</h3><p>Track medicines, devices, suppliers and stock movements so your team can act before supplies become a problem.</p><ul><li>Products and stock levels</li><li>Stock in, out and adjustments</li><li>Supplier records and reports</li></ul></article><article class="clinic-module-card"><div class="module-number">05</div><div class="module-icon">⌁</div><h3>Patient communication</h3><p>Keep patients and staff informed through notifications, messages and structured broadcast workflows.</p><ul><li>Patient portal access</li><li>Staff-to-staff messages</li><li>WhatsApp, SMS and email pathways</li></ul></article><article class="clinic-module-card"><div class="module-number">06</div><div class="module-icon">◌</div><h3>Reports, roles & oversight</h3><p>Run a more accountable clinic with role-based access, audit logs, branch visibility and operational reporting.</p><ul><li>Owner, admin and staff permissions</li><li>Audit trail and activity visibility</li><li>Multi-branch clinic controls</li></ul></article></div>
+        </section>
+
+        <section class="clinic-section clinic-outcomes">
+          <div class="clinic-outcome-visual"><div class="outcome-orbit orbit-one"></div><div class="outcome-orbit orbit-two"></div><div class="outcome-core"><span>CLINIC</span><strong>FLOW</strong><small>connected from<br>front desk to follow-up</small></div><div class="outcome-chip chip-one">Patient record</div><div class="outcome-chip chip-two">Clinical notes</div><div class="outcome-chip chip-three">Billing</div><div class="outcome-chip chip-four">Patient portal</div></div>
+          <div class="clinic-outcome-copy"><p class="clinic-eyebrow">The result</p><h2>Give every part of the clinic a clearer next step.</h2><p>Clinicapp.ng is designed around how clinics actually operate: a patient arrives, the team records what matters, care moves forward, payment is tracked, stock is visible and the patient knows what happens next.</p><div class="clinic-check-list"><div><b>For owners</b><span>See how the clinic is performing without chasing updates from every department.</span></div><div><b>For staff</b><span>Work from a consistent record with permissions that match the job.</span></div><div><b>For patients</b><span>Access appointments, documents and follow-up through a dedicated patient pathway.</span></div></div></div>
+        </section>
+
+        <section class="clinic-section clinic-reliability">
+          <div class="clinic-section-intro centered"><p class="clinic-eyebrow">Built for real clinic conditions</p><h2>Practical where it matters. Controlled where it counts.</h2><p>A modern clinic platform should be useful on a busy day—not just impressive in a demo.</p></div>
+          <div class="clinic-reliability-grid"><article><span class="reliability-symbol">↯</span><h3>Offline-ready workflow</h3><p>Keep supported data capture moving through weak connectivity, then sync when the connection returns.</p></article><article><span class="reliability-symbol">⌘</span><h3>Access by responsibility</h3><p>Owners, doctors, nurses, receptionists, accountants and other staff can work within role-appropriate permissions.</p></article><article><span class="reliability-symbol">↺</span><h3>Visible accountability</h3><p>Audit logs and operational reports help you understand what changed, when it changed and where attention is needed.</p></article></div>
+        </section>
+
+        <section class="clinic-section clinic-fit">
+          <div class="clinic-section-intro"><p class="clinic-eyebrow">Made to grow with you</p><h2>Whether you run one room or several branches, start with the workflow in front of you.</h2><p>Clinicapp.ng is built for general clinic operations, so the same foundation can support different specialties and care teams without forcing every clinic into a dental-only model.</p></div>
+          <div class="clinic-fit-list"><div><span>+</span><strong>Medical and general practices</strong><small>Patient flow, records, consultations, billing and follow-up.</small></div><div><span>+</span><strong>Dental and specialist clinics</strong><small>Role-based clinical workflows with room to add specialty-specific processes.</small></div><div><span>+</span><strong>Diagnostic and treatment centres</strong><small>Appointments, patient access, documents, communication and operations.</small></div><div><span>+</span><strong>Growing clinic groups</strong><small>Branches, staff visibility, reports and central oversight.</small></div></div>
+        </section>
+
+        <section class="clinic-section clinic-steps" id="clinic-get-started">
+          <div class="clinic-section-intro centered"><p class="clinic-eyebrow">Getting started</p><h2>From first setup to daily clinic operations.</h2><p>No complicated handoff. Build your clinic workspace around your real team and services.</p></div>
+          <div class="clinic-step-grid"><div><span>01</span><h3>Create your workspace</h3><p>Register your clinic and set up the workspace that belongs to your team.</p></div><div><span>02</span><h3>Configure your operations</h3><p>Add branches, services, schedules, staff roles and the workflows you need.</p></div><div><span>03</span><h3>Bring in your patients</h3><p>Create or import patient records and invite patients to their access pathway.</p></div><div><span>04</span><h3>Run the clinic</h3><p>Manage appointments, care, billing, stock and communication from one connected system.</p></div></div>
+        </section>
+
+        <section class="clinic-section clinic-faq" id="clinic-faq"><div class="clinic-section-intro"><p class="clinic-eyebrow">Questions clinics ask</p><h2>Clear answers before you start.</h2><p>Still deciding? Book a walkthrough and we’ll show you how the workflows fit your clinic.</p></div><div class="clinic-faq-list"><details open><summary>Is Clinicapp.ng only for dental clinics?</summary><p>No. Clinicapp.ng is a general clinic operations platform. It can support medical, dental, diagnostic, specialist and other clinic workflows. The product foundation is not limited to dental charting.</p></details><details><summary>Can we manage more than one branch?</summary><p>Yes. The platform is designed for multi-branch clinic operations, with branch-aware workflows and staff access controls.</p></details><details><summary>Can different staff members have different permissions?</summary><p>Yes. Role-based access allows owners and administrators to control what different staff roles can view and manage.</p></details><details><summary>Does it include a patient portal?</summary><p>Yes. Clinicapp.ng includes a patient access pathway for appointments, documents, invoices and other supported patient information.</p></details><details><summary>Can the clinic keep working when connectivity is unreliable?</summary><p>The platform includes an offline-ready PWA workflow and sync support for supported operations. Some actions still require an online connection.</p></details><details><summary>How do we get started?</summary><p>Create your clinic workspace to begin, or book a walkthrough if you want to discuss your clinic structure, branches and rollout path first.</p></details></div></section>
+
+        <section class="clinic-final-cta"><p class="clinic-eyebrow">Make the next clinic day easier to run</p><h2>Your clinic already has a system. Make it one connected system.</h2><p>Bring patient care, people, payments and operations into a workspace your team can actually use.</p><div class="clinic-hero-actions"><a class="clinic-primary-btn" href="/register">Create your clinic workspace <span aria-hidden="true">→</span></a><a class="clinic-secondary-btn light" href="https://wa.me/2348141041881?text=I%27d%20like%20a%20Clinicapp.ng%20walkthrough" target="_blank" rel="noopener">Talk to the team</a></div></section>
+      </div>
+      <div class="clinic-mobile-cta" aria-label="Clinicapp actions"><a href="/register">Create workspace</a><a href="https://wa.me/2348141041881?text=I%27d%20like%20a%20Clinicapp.ng%20walkthrough" target="_blank" rel="noopener">Book demo</a></div>
+      <footer class="clinic-home-footer"><div class="clinic-brand"><span class="clinic-brand-mark" aria-hidden="true">+</span><span>Clinicapp<span>.ng</span></span></div><p>Fidean Clinic OS · Clinic operations for growing healthcare practices.</p><div><a href="/admin">Sign in</a><a href="/register">Create workspace</a></div></footer>
+    </section>
+
+    <!-- Admin Login — /admin (with /login compatibility alias) -->
     <section class="auth-page" id="super-admin-view">
       <div class="auth-card-centered">
         <div class="brand-lockup" style="justify-content:center;margin-bottom:24px">
@@ -74,7 +173,7 @@
           <button type="submit" id="forgot-submit">Send reset link</button>
         </form>
         <p class="hint" style="text-align:center;margin-top:12px">
-          <a href="/" id="forgot-back">Back to login</a>
+          <a href="/admin" id="forgot-back">Back to admin login</a>
         </p>
       </div>
     </section>
@@ -123,7 +222,7 @@
           <input name="password" type="password" placeholder="Password (min 8)" required minlength="8" />
           <button type="submit">Register clinic</button>
         </form>
-        <p class="hint" style="text-align:center;margin-top:12px">Already have an account? <a href="/" id="login-link-from-register">Admin login</a></p>
+        <p class="hint" style="text-align:center;margin-top:12px">Already have an account? <a href="/admin" id="login-link-from-register">Admin login</a></p>
         <p class="security-note">Protected pilot access · Staff JWT · Patient JWT</p>
       </div>
     </section>
@@ -577,6 +676,11 @@
             </section>
       <section class="panel tab-panel" id="encounters">
         <h2>Consultations</h2>
+        <section class="consultation-queue-panel" id="consultation-queue-panel">
+          <h3>Waiting patients</h3>
+          <p class="panel-subtitle">Claim the next walk-in here. You do not need to leave the Consultation dashboard.</p>
+          <div id="doctor-consultation-queue-preview" class="doctor-queue-preview"><p class="dash-empty">Loading waiting patients...</p></div>
+        </section>
         <form id="encounter-form" class="form">
           <label>Branch <select name="branchId" required></select></label>
           <label>Patient <div class="patient-ac" id="encounter-patient-ac"></div></label>
@@ -596,18 +700,23 @@
           <label>Temp (°C) <input name="temperatureC" type="number" step="0.1" placeholder="e.g. 37.2" /></label>
           <fieldset class="consult-prescription-box">
             <legend>Prescription / procedure item order (optional)</legend>
-            <p class="hint">Order a medicine, surgical item, or consumable during this consultation. Pharmacy will receive it after you save.</p>
-            <input name="consultMedication" id="consult-medication" placeholder="Search medicine, syringe, cotton wool, suture..." autocomplete="off" />
-            <div id="consult-rx-results" class="prescription-inv-results" hidden></div>
-            <div class="form-grid-2"><input name="consultDosage" placeholder="Dosage / specification" /><input name="consultFrequency" placeholder="Frequency / use" /><input name="consultDuration" placeholder="Duration" /><input name="consultQuantity" type="number" min="1" value="1" placeholder="Quantity" /><input name="consultInstructions" placeholder="Instructions" /></div>
-            <input type="hidden" name="consultInventoryItemId" id="consult-inventory-item-id" value="" />
+            <p class="hint">Add medicines, surgical items, or consumables here. They accumulate below and are only sent to Pharmacy when you save the consultation.</p>
+            <div class="rx-search-row">
+              <input id="consult-medication" placeholder="Search medicine, syringe, cotton wool, suture..." autocomplete="off" />
+              <input type="hidden" id="consult-inventory-item-id" value="" />
+              <div id="consult-rx-results" class="prescription-inv-results" hidden></div>
+            </div>
+            <div class="rx-add-row">
+              <input name="consultDosage" placeholder="Dosage / specification" />
+              <input name="consultFrequency" placeholder="Frequency / use" />
+              <input name="consultDuration" placeholder="Duration" />
+              <input name="consultQuantity" type="number" min="1" value="1" placeholder="Qty" />
+              <input name="consultInstructions" placeholder="Instructions" />
+              <button type="button" id="consult-add-rx-btn" class="btn-outline">+ Add item</button>
+            </div>
+            <div id="consult-rx-items" class="consult-rx-items"></div>
           </fieldset>
         </form>
-        <section class="consultation-queue-panel" id="consultation-queue-panel">
-          <h3>Waiting patients</h3>
-          <p class="panel-subtitle">Claim the next walk-in here. You do not need to leave the Consultation dashboard.</p>
-          <div id="doctor-consultation-queue-preview" class="doctor-queue-preview"><p class="dash-empty">Loading waiting patients...</p></div>
-        </section>
         <div class="specialist-diagram-container" id="encounter-diagram">
           <div class="specialist-diagram-toggle">
             <label>Specialist Canvas:</label>
@@ -908,9 +1017,10 @@
         <div class="mini-tabs" id="inventory-mini-tabs">
           <button type="button" class="mini-tab active" data-inv-panel="inventory-dashboard">Dashboard</button>
           <button type="button" class="mini-tab" data-inv-panel="inventory-products">Products</button>
-          <button type="button" class="mini-tab" data-inv-panel="inventory-stock-in">Stock In</button>
-          <button type="button" class="mini-tab" data-inv-panel="inventory-stock-out">Stock Out</button>
-          <button type="button" class="mini-tab" data-inv-panel="inventory-adjust">Adjust Stock</button>
+          <button type="button" class="mini-tab" data-inv-panel="inventory-stock-in">Receive Stock</button>
+          <button type="button" class="mini-tab" data-inv-panel="inventory-stock-out">Issue / Clinical Use</button>
+          <button type="button" class="mini-tab" data-inv-panel="inventory-adjust">Correct Stock</button>
+          <button type="button" class="mini-tab" data-inv-panel="inventory-clinical-requests">Clinical Requests</button>
           <button type="button" class="mini-tab" data-inv-panel="inventory-suppliers">Suppliers</button>
           <button type="button" class="mini-tab" data-inv-panel="inventory-reports">Reports</button>
         </div>
@@ -937,7 +1047,8 @@
           <div id="inventory-list" class="inventory-grid"></div>
         </div>
         <div id="inventory-stock-in" class="inventory-subpanel">
-          <h3>Stock In / Purchase</h3>
+          <h3>Receive Stock</h3>
+          <p class="inventory-help">Record supplier deliveries here. This increases available stock and creates a batch record.</p>
           <form id="inventory-stock-in-form" class="form">
             <label>Item <select name="itemId" id="stock-in-item" required><option value="">Select item</option></select></label>
             <label>Quantity <input name="quantity" type="number" min="1" placeholder="Qty received" required /></label>
@@ -950,24 +1061,47 @@
           </form>
         </div>
         <div id="inventory-stock-out" class="inventory-subpanel">
-          <h3>Stock Out / Usage</h3>
+          <h3>Issue Stock for Clinical or Operational Use</h3>
+          <p class="inventory-help"><strong>For patient prescriptions, use Pharmacy instead.</strong> This form immediately reduces stock and does not create a patient invoice. Enter a reason and department/reference for audit.</p>
           <form id="inventory-stock-out-form" class="form">
             <label>Item <select name="itemId" id="stock-out-item" required><option value="">Select item</option></select></label>
             <label>Quantity <input name="quantity" type="number" min="1" placeholder="Qty out" required /></label>
-            <label>Type <select name="movementType"><option value="dispense">Pharmacy dispensing</option><option value="usage">Department usage</option></select></label>
-            <label>Reason <input name="reason" placeholder="e.g. patient prescription" /></label>
-            <label>Reference <input name="reference" placeholder="Patient / department" /></label>
-            <button type="submit">Record stock out</button>
+            <label>Use <select name="movementType"><option value="usage">Clinical / department use (no bill)</option><option value="dispense">Manual pharmacy issue (no prescription invoice)</option></select></label>
+            <label>Reason <input name="reason" placeholder="e.g. procedure, damaged, internal use" required /></label>
+            <label>Reference <input name="reference" placeholder="Patient, procedure or department" required /></label>
+            <button type="submit">Issue Stock</button>
           </form>
         </div>
         <div id="inventory-adjust" class="inventory-subpanel">
-          <h3>Adjust Stock</h3>
+          <h3>Correct Stock</h3>
+          <p class="inventory-help">Use only for a documented count or correction. This does not create a patient invoice.</p>
           <form id="inventory-adjust-form" class="form">
             <label>Item <select name="itemId" id="adjust-item" required><option value="">Select item</option></select></label>
             <label>Change <input name="quantity" type="number" placeholder="-4 or +3" required /></label>
             <label>Reason <input name="reason" placeholder="e.g. stock count" required /></label>
             <button type="submit">Record adjustment</button>
           </form>
+        </div>
+        <div id="inventory-clinical-requests" class="inventory-subpanel">
+          <h3>Clinical Requests</h3>
+          <p class="inventory-help">Doctors and nurses request procedure consumables for a patient. Requests are auto-approved with an audit trail, Store releases the items, and the requester closes after the procedure — recording what was used, returned, or wasted. Used items are billed to the patient.</p>
+          <form id="clinical-request-form" class="form clinical-request-form">
+            <label>Patient <div class="patient-ac" id="cr-patient-ac"></div></label>
+            <label>Branch <select name="branchId" id="cr-branch" required><option value="">Select branch</option></select></label>
+            <label>Encounter (optional) <select name="encounterId" id="cr-encounter"><option value="">No encounter</option></select></label>
+            <label>Procedure / notes <textarea name="procedureNotes" rows="2" placeholder="e.g. Minor surgical excision — expected consumables list"></textarea></label>
+            <fieldset class="consult-prescription-box cr-items-box">
+              <legend>Requested items</legend>
+              <p class="hint" style="margin:0 0 10px">Search and add each consumable, then set the requested quantity.</p>
+              <div id="cr-items"></div>
+              <button type="button" id="cr-add-item" class="btn-outline btn-sm">+ Add item</button>
+            </fieldset>
+            <div class="cr-submit-row">
+              <button type="submit" class="cr-submit-btn">Submit request</button>
+              <p class="hint cr-submit-hint">Submits and auto-approves with your staff audit trail.</p>
+            </div>
+          </form>
+          <div id="clinical-request-list" class="cards"></div>
         </div>
         <div id="inventory-suppliers" class="inventory-subpanel">
           <h3>Suppliers</h3>
@@ -1128,7 +1262,7 @@
         <div id="patient-documents" class="cards"></div>
       </section>
     </div>
-    <footer style="text-align:right;padding:8px 16px;font-size:10px;color:#1e3a5f;border-top:1px solid rgba(0,0,0,.04);margin-top:16px">Fidean Clinic OS v0.9.4</footer>
+    <footer id="app-version-footer" style="text-align:right;padding:8px 16px;font-size:10px;color:#1e3a5f;border-top:1px solid rgba(0,0,0,.04);margin-top:16px">Fidean Clinic OS v0.9.4</footer>
     <!-- Private note modal (doctor-to-doctor reference with patient link + feedback) -->
     <div class="modal-overlay" id="private-note-modal" hidden>
       <div class="modal-card" style="max-width:520px">
@@ -1156,7 +1290,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="/specialist-charts.js?v=fix-v10"></script>
   <script src="/api-base.js"></script>
-  <script src="/app.js?v=store-manager-rbac-hmo-v01" type="module"></script>
+  <script src="/app.js?v=draft-persist-v01" type="module"></script>
 <div id="hmo-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>Apply HMO Coverage</h3>

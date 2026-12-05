@@ -119,6 +119,7 @@ export interface Appointment {
   branchId: string;
   patientId: string;
   doctorMemberId?: string;
+  serviceIds?: string[];
   serviceName: string;
   startsAt: string;
   status: 'requested' | 'confirmed' | 'checked_in' | 'completed' | 'cancelled' | 'no_show';
@@ -310,6 +311,41 @@ export interface Prescription {
   createdAt: string;
 }
 
+export type ClinicalRequestStatus = 'approved' | 'partially_released' | 'released' | 'closed' | 'cancelled';
+
+export interface ClinicalRequestItem {
+  inventoryItemId: string;
+  itemName: string;
+  unit?: string;
+  unitPriceKobo: number;
+  qtyRequested: number;
+  qtyApproved: number;
+  qtyReleased: number;
+  qtyUsed: number;
+  qtyReturned: number;
+  qtyWasted: number;
+  batchId?: string;
+}
+
+export interface ClinicalRequest {
+  id: string;
+  tenantId: string;
+  branchId: string;
+  patientId: string;
+  encounterId?: string;
+  requesterMemberId: string;
+  approvedByMemberId?: string;
+  procedureNotes?: string;
+  items: ClinicalRequestItem[];
+  status: ClinicalRequestStatus;
+  invoiceId?: string;
+  approvedAt?: string;
+  releasedAt?: string;
+  closedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface InvoiceLine {
   description: string;
   quantity: number;
@@ -325,6 +361,8 @@ export interface Invoice {
   patientId: string;
   appointmentId?: string;
   encounterId?: string;
+  /** When the invoice was created from a Clinical Request close, links back to it. */
+  clinicalRequestId?: string;
   invoiceNumber: string;
   lines: InvoiceLine[];
   subtotalKobo: number;
@@ -339,6 +377,9 @@ export interface Invoice {
   issuedAt?: string;
   createdAt: string;
   balanceKobo: number;
+  /** Inventory-linked lines flagged for post-payment stock deduction. For clinical
+   *  request invoices the lines arrive already `deducted: true` (stock moved at close). */
+  inventoryDeductions?: Array<{ itemId: string; name: string; quantity: number; unitPriceKobo: number; deducted: boolean }>;
 }
 
 export interface HmoInsurance {
@@ -527,6 +568,7 @@ export interface TenantSnapshot {
   inventoryItems: InventoryItem[];
   inventoryBatches: InventoryBatch[];
   inventoryMovements: InventoryMovement[];
+  clinicalRequests: ClinicalRequest[];
   suppliers: Supplier[];
   walletTransactions: WalletTransaction[];
 }

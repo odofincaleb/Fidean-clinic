@@ -68,6 +68,7 @@ const ROLE_PERMS = {
   doctor:  ['view_patients','write_encounter','manage_prescriptions','create_appointment','view_billing','send_staff_messages','manage_referrals'],
   receptionist: ['create_appointment','view_patients'],
   nurse:   ['view_patients','write_encounter','create_appointment','send_staff_messages','dispense'],
+  therapist:  ['view_patients','write_encounter','manage_prescriptions','create_appointment','view_billing','send_staff_messages','manage_referrals'],
   accountant: ['view_billing','manage_billing','manage_services','view_reports','view_ledger'],
   store_manager: ['manage_inventory','dispense','send_staff_messages','view_patients','view_reports'],
   pharmacist: ['view_patients','view_billing','manage_billing','manage_inventory','dispense','send_staff_messages','view_ledger'],
@@ -83,7 +84,7 @@ function currentHasRole(role) { return currentRoles.includes(role); }
 // Full role set of a listed member (primary + additional).
 function mRoles(m) { return Array.from(new Set([m.role, ...(m.additionalRoles || [])])); }
 // A specialist is bookable as a doctor: holds the doctor role OR carries a specialist tag.
-function isBookableDoc(m) { return mRoles(m).includes('doctor') || !!(m.specialistTag || '').trim(); }
+function isBookableDoc(m) { return mRoles(m).includes('doctor') || mRoles(m).includes('therapist') || !!(m.specialistTag || '').trim(); }
 function docLabel(m) { return (m.displayName || m.email) + ((m.specialistTag || '').trim() ? ' (' + m.specialistTag.trim() + ')' : ''); }
 
 function can(perm) {

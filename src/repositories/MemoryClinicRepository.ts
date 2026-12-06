@@ -369,7 +369,7 @@ export class MemoryClinicRepository implements ClinicRepository {
     }
     if (input.preferredDoctorMemberId) {
       const doctor = requireEntity(this.members.get(input.preferredDoctorMemberId), 'MEMBER_NOT_FOUND');
-      if (doctor.tenantId !== input.tenantId || !hasRole(doctor, 'doctor')) throw httpError('INVALID_DOCTOR', 400);
+      if (doctor.tenantId !== input.tenantId || (!hasRole(doctor, 'doctor') && !hasRole(doctor, 'therapist'))) throw httpError('INVALID_DOCTOR', 400);
     }
     const branchEntries = [...this.queueEntries.values()].filter((x) => x.branchId === input.branchId);
     const entry: QueueEntry = {
@@ -403,7 +403,7 @@ export class MemoryClinicRepository implements ClinicRepository {
   async claimQueueEntry(queueEntryId: string, doctorMemberId: string): Promise<QueueEntry> {
     const entry = requireEntity(this.queueEntries.get(queueEntryId), 'QUEUE_ENTRY_NOT_FOUND');
     const doctor = requireEntity(this.members.get(doctorMemberId), 'MEMBER_NOT_FOUND');
-    if (doctor.tenantId !== entry.tenantId || !hasRole(doctor, 'doctor')) throw httpError('INVALID_DOCTOR', 403);
+    if (doctor.tenantId !== entry.tenantId || (!hasRole(doctor, 'doctor') && !hasRole(doctor, 'therapist'))) throw httpError('INVALID_DOCTOR', 403);
     if (!canAccessBranch(doctor, entry.branchId)) throw httpError('BRANCH_FORBIDDEN', 403);
     if (entry.status !== 'waiting') throw httpError(`QUEUE_ENTRY_NOT_WAITING:${entry.status}`, 409);
     const next = { ...entry, assignedDoctorMemberId: doctorMemberId, status: 'called' as const, calledAt: now() };

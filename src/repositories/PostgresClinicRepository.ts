@@ -931,7 +931,7 @@ export class PostgresClinicRepository implements ClinicRepository {
     const entry = await this.getQueueEntry(queueEntryId);
     if (!entry) throw notFound('QUEUE_ENTRY_NOT_FOUND');
     const doctor = await this.getMember(doctorMemberId);
-    if (!doctor || doctor.tenantId !== entry.tenantId || !hasRole(doctor, 'doctor') || (doctor.branchIds.length > 0 && !doctor.branchIds.includes(entry.branchId))) throw httpError('BRANCH_FORBIDDEN', 403);
+    if (!doctor || doctor.tenantId !== entry.tenantId || (!hasRole(doctor, 'doctor') && !hasRole(doctor, 'therapist')) || (doctor.branchIds.length > 0 && !doctor.branchIds.includes(entry.branchId))) throw httpError('BRANCH_FORBIDDEN', 403);
     if (entry.status !== 'waiting') throw httpError(`QUEUE_ENTRY_NOT_WAITING:${entry.status}`, 409);
     const result = await this.pool.query("UPDATE queue_entries SET assigned_doctor_member_id = $2, status = 'called', called_at = now() WHERE id = $1 AND status = 'waiting' RETURNING *", [queueEntryId, doctorMemberId]);
     if (!result.rows[0]) throw httpError('QUEUE_ENTRY_NOT_WAITING', 409);

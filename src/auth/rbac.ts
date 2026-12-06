@@ -8,6 +8,7 @@ const matrix: Record<Role, Permission[]> = {
   doctor: ['view_patients', 'write_encounter', 'create_appointment', 'view_billing', 'send_staff_messages', 'manage_referrals','view_referrals'],
   receptionist: ['create_appointment', 'view_patients', 'view_referrals'],
   nurse: ['view_patients', 'write_encounter', 'create_appointment', 'send_staff_messages', 'dispense', 'view_referrals'],
+  therapist: ['view_patients', 'write_encounter', 'create_appointment', 'view_billing', 'send_staff_messages', 'manage_referrals', 'view_referrals'],
   accountant: ['view_billing', 'manage_billing', 'view_reports', 'manage_services', 'view_ledger'],
   store_manager: ['manage_inventory', 'dispense', 'send_staff_messages', 'view_patients', 'view_reports'],
   pharmacist: ['view_patients', 'view_billing', 'manage_billing', 'manage_inventory', 'dispense', 'send_staff_messages', 'view_ledger'],

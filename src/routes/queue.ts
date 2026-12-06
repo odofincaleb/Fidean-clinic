@@ -31,7 +31,7 @@ export function registerQueueRoutes(app: FastifyInstance, repo: ClinicRepository
 
   app.post('/api/queue/:queueEntryId/claim', async (request) => {
     const auth = await requireAuth(request, repo);
-    if (!hasRole(auth.member, 'doctor')) throw httpError('FORBIDDEN', 403);
+    if (!hasRole(auth.member, 'doctor') && !hasRole(auth.member, 'therapist')) throw httpError('FORBIDDEN', 403);
     const params = z.object({ queueEntryId: z.string() }).parse(request.params);
     const entry = await repo.getQueueEntry(params.queueEntryId);
     if (!entry) throw httpError('QUEUE_ENTRY_NOT_FOUND', 404);
@@ -61,7 +61,7 @@ export function registerQueueRoutes(app: FastifyInstance, repo: ClinicRepository
     if (!entry) throw httpError('QUEUE_ENTRY_NOT_FOUND', 404);
     if (entry.tenantId !== auth.tenantId) throw httpError('FORBIDDEN', 403);
     assertBranchAccess(auth.member, entry.branchId);
-    if (hasRole(auth.member, 'doctor') && entry.assignedDoctorMemberId && entry.assignedDoctorMemberId !== auth.member.id) throw httpError('FORBIDDEN', 403);
+    if ((hasRole(auth.member, 'doctor') || hasRole(auth.member, 'therapist')) && entry.assignedDoctorMemberId && entry.assignedDoctorMemberId !== auth.member.id) throw httpError('FORBIDDEN', 403);
     return { ok: true, queueEntry: await repo.transitionQueueEntry(entry.id, body.status, body.consultationId) };
   });
 }

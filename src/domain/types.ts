@@ -1,4 +1,4 @@
-export type Role = 'owner' | 'admin' | 'branch_manager' | 'doctor' | 'receptionist' | 'nurse' | 'accountant' | 'store_manager' | 'pharmacist' | 'viewer';
+export type Role = 'owner' | 'admin' | 'branch_manager' | 'doctor' | 'receptionist' | 'nurse' | 'therapist' | 'accountant' | 'store_manager' | 'pharmacist' | 'viewer';
 
 export type Permission =
   | 'manage_subscription'
@@ -71,7 +71,7 @@ export function hasRole(m: Member, role: Role): boolean {
 
 /** A specialist is bookable as a doctor: holds the doctor role OR carries a specialist tag. */
 export function isBookableDoctor(m: Member): boolean {
-  return hasRole(m, 'doctor') || !!(m.specialistTag ?? '').trim();
+  return hasRole(m, 'doctor') || hasRole(m, 'therapist') || !!(m.specialistTag ?? '').trim();
 }
 
 /** Display label: use the specialist tag if set, else fall back to "Doctor" / role name. */

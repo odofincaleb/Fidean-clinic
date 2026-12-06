@@ -611,7 +611,7 @@ app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POS
     if ((hasRole(auth.member, 'branch_manager') || hasRole(auth.member, 'receptionist')) && auth.member.branchIds.length > 0) {
       appointments = appointments.filter((item) => auth.member.branchIds.includes(item.branchId));
     }
-    if (hasRole(auth.member, 'doctor') && auth.member.branchIds.length > 0) {
+    if ((hasRole(auth.member, 'doctor') || hasRole(auth.member, 'therapist')) && auth.member.branchIds.length > 0) {
       appointments = appointments.filter((item) => item.doctorMemberId === auth.member.id || auth.member.branchIds.includes(item.branchId));
     }
     return { ok: true, appointments };

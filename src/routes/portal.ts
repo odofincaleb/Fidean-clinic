@@ -24,7 +24,7 @@ const notificationType = z.enum([
 ]);
 
 function canInvitePatient(m: Member): boolean {
-  return hasRole(m, 'owner') || hasRole(m, 'admin') || hasRole(m, 'receptionist') || hasRole(m, 'doctor');
+  return hasRole(m, 'owner') || hasRole(m, 'admin') || hasRole(m, 'receptionist') || hasRole(m, 'doctor') || hasRole(m, 'therapist');
 }
 
 function canManageNotifications(m: Member): boolean {

@@ -388,7 +388,7 @@
         const path = getToothPath(tooth.name, isUpper ? 'upper' : 'lower');
         const flipY = isUpper ? '' : ' scale(1,-1) translate(0,-44)';
         const numberY = isUpper ? upperY - 8 : lowerY + toothH + 12;
-        const letterY = isUpper ? (numberY - 11) : (lowerY - 10);
+        const letterY = isUpper ? (numberY - 11) : (numberY + 11);
         const letterMarkup = tooth.letter ? `<text x="${x + toothW/2}" y="${letterY}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#a16207">${tooth.letter}</text>` : '';
         const hitY = isUpper ? y - 6 : y - 4;
 const hitH = toothH + 16;

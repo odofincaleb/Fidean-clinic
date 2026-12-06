@@ -10,7 +10,7 @@ export function registerQueueRoutes(app: FastifyInstance, repo: ClinicRepository
   app.post('/api/queue', async (request, reply) => {
     const auth = await requireAuth(request, repo);
     assertCan(auth.member, 'create_appointment');
-    const parsed = z.object({ tenantId: z.string(), branchId: z.string(), patientId: z.string(), serviceId: z.string().optional(), serviceIds: z.array(z.string()).min(1).optional(), preferredDoctorMemberId: z.string().optional(), priority: z.number().int().min(0).max(100).optional(), arrivedAt: z.string().datetime().optional() }).parse(request.body);
+    const parsed = z.object({ tenantId: z.string(), branchId: z.string(), patientId: z.string(), serviceId: z.string().optional(), serviceIds: z.array(z.string()).min(1).optional(), preferredDoctorMemberId: z.string().optional(), attendingRole: z.string().optional(), priority: z.number().int().min(0).max(100).optional(), arrivedAt: z.string().datetime().optional() }).parse(request.body);
     const serviceIds = parsed.serviceIds?.length ? parsed.serviceIds : (parsed.serviceId ? [parsed.serviceId] : []);
     if (!serviceIds.length) throw httpError('SERVICE_REQUIRED', 400);
     const input = { ...parsed, serviceId: parsed.serviceId || serviceIds[0], serviceIds };
@@ -44,7 +44,7 @@ export function registerQueueRoutes(app: FastifyInstance, repo: ClinicRepository
     const auth = await requireAuth(request, repo);
     assertCan(auth.member, 'create_appointment');
     const params = z.object({ queueEntryId: z.string() }).parse(request.params);
-    const body = z.object({ patientId: z.string().optional(), serviceIds: z.array(z.string()).min(1).optional(), preferredDoctorMemberId: z.string().optional(), priority: z.number().int().min(0).max(100).optional() }).parse(request.body);
+    const body = z.object({ patientId: z.string().optional(), serviceIds: z.array(z.string()).min(1).optional(), preferredDoctorMemberId: z.string().optional(), attendingRole: z.string().optional(), priority: z.number().int().min(0).max(100).optional() }).parse(request.body);
     const entry = await repo.getQueueEntry(params.queueEntryId);
     if (!entry) throw httpError('QUEUE_ENTRY_NOT_FOUND', 404);
     if (entry.tenantId !== auth.tenantId) throw httpError('FORBIDDEN', 403);

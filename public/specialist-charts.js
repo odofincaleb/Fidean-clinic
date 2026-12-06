@@ -87,33 +87,41 @@
   ];
 
   /* ── Dental: FDI (ISO 3950) Numbering System — Pediatric / Primary (Deciduous) ──
-   * Two-digit: quadrant (5–8) + tooth (1–5 from midline).
-   * Upper right: 51–55, Upper left: 61–65
-   * Lower left: 71–75, Lower right: 81–85
-   * Only 5 teeth per quadrant — no premolars/bicuspids in primary dentition.
+   * Two-digit: quadrant (5–8) + tooth (1–7 from midline).
+   * Teeth 1–5 are primary (deciduous) and carry A–E letter labels; teeth 6 & 7 are
+   * the permanent first/second molars that erupt in mixed dentition (no letter).
+   * Upper right: 51–57, Upper left: 61–67, Lower left: 71–77, Lower right: 81–87.
    */
   const FDI_PEDIATRIC_TEETH = [
-    { id: '55', arch: 'upper', side: 'right', name: 'Second Molar', quad: '5', toothNumber: 5 },
-    { id: '54', arch: 'upper', side: 'right', name: 'First Molar', quad: '5', toothNumber: 4 },
-    { id: '53', arch: 'upper', side: 'right', name: 'Canine', quad: '5', toothNumber: 3 },
-    { id: '52', arch: 'upper', side: 'right', name: 'Lateral Incisor', quad: '5', toothNumber: 2 },
-    { id: '51', arch: 'upper', side: 'right', name: 'Central Incisor', quad: '5', toothNumber: 1 },
-    { id: '61', arch: 'upper', side: 'left', name: 'Central Incisor', quad: '6', toothNumber: 1 },
-    { id: '62', arch: 'upper', side: 'left', name: 'Lateral Incisor', quad: '6', toothNumber: 2 },
-    { id: '63', arch: 'upper', side: 'left', name: 'Canine', quad: '6', toothNumber: 3 },
-    { id: '64', arch: 'upper', side: 'left', name: 'First Molar', quad: '6', toothNumber: 4 },
-    { id: '65', arch: 'upper', side: 'left', name: 'Second Molar', quad: '6', toothNumber: 5 },
+    { id: '57', arch: 'upper', side: 'right', name: 'Second Permanent Molar', quad: '5', toothNumber: 7 },
+    { id: '56', arch: 'upper', side: 'right', name: 'First Permanent Molar', quad: '5', toothNumber: 6 },
+    { id: '55', arch: 'upper', side: 'right', name: 'Second Molar', quad: '5', toothNumber: 5, letter: 'E' },
+    { id: '54', arch: 'upper', side: 'right', name: 'First Molar', quad: '5', toothNumber: 4, letter: 'D' },
+    { id: '53', arch: 'upper', side: 'right', name: 'Canine', quad: '5', toothNumber: 3, letter: 'C' },
+    { id: '52', arch: 'upper', side: 'right', name: 'Lateral Incisor', quad: '5', toothNumber: 2, letter: 'B' },
+    { id: '51', arch: 'upper', side: 'right', name: 'Central Incisor', quad: '5', toothNumber: 1, letter: 'A' },
+    { id: '61', arch: 'upper', side: 'left', name: 'Central Incisor', quad: '6', toothNumber: 1, letter: 'A' },
+    { id: '62', arch: 'upper', side: 'left', name: 'Lateral Incisor', quad: '6', toothNumber: 2, letter: 'B' },
+    { id: '63', arch: 'upper', side: 'left', name: 'Canine', quad: '6', toothNumber: 3, letter: 'C' },
+    { id: '64', arch: 'upper', side: 'left', name: 'First Molar', quad: '6', toothNumber: 4, letter: 'D' },
+    { id: '65', arch: 'upper', side: 'left', name: 'Second Molar', quad: '6', toothNumber: 5, letter: 'E' },
+    { id: '66', arch: 'upper', side: 'left', name: 'First Permanent Molar', quad: '6', toothNumber: 6 },
+    { id: '67', arch: 'upper', side: 'left', name: 'Second Permanent Molar', quad: '6', toothNumber: 7 },
     // Lower left (quad 7) stored outer→midline for correct display order
-    { id: '75', arch: 'lower', side: 'left', name: 'Second Molar', quad: '7', toothNumber: 5 },
-    { id: '74', arch: 'lower', side: 'left', name: 'First Molar', quad: '7', toothNumber: 4 },
-    { id: '73', arch: 'lower', side: 'left', name: 'Canine', quad: '7', toothNumber: 3 },
-    { id: '72', arch: 'lower', side: 'left', name: 'Lateral Incisor', quad: '7', toothNumber: 2 },
-    { id: '71', arch: 'lower', side: 'left', name: 'Central Incisor', quad: '7', toothNumber: 1 },
-    { id: '81', arch: 'lower', side: 'right', name: 'Central Incisor', quad: '8', toothNumber: 1 },
-    { id: '82', arch: 'lower', side: 'right', name: 'Lateral Incisor', quad: '8', toothNumber: 2 },
-    { id: '83', arch: 'lower', side: 'right', name: 'Canine', quad: '8', toothNumber: 3 },
-    { id: '84', arch: 'lower', side: 'right', name: 'First Molar', quad: '8', toothNumber: 4 },
-    { id: '85', arch: 'lower', side: 'right', name: 'Second Molar', quad: '8', toothNumber: 5 },
+    { id: '77', arch: 'lower', side: 'left', name: 'Second Permanent Molar', quad: '7', toothNumber: 7 },
+    { id: '76', arch: 'lower', side: 'left', name: 'First Permanent Molar', quad: '7', toothNumber: 6 },
+    { id: '75', arch: 'lower', side: 'left', name: 'Second Molar', quad: '7', toothNumber: 5, letter: 'E' },
+    { id: '74', arch: 'lower', side: 'left', name: 'First Molar', quad: '7', toothNumber: 4, letter: 'D' },
+    { id: '73', arch: 'lower', side: 'left', name: 'Canine', quad: '7', toothNumber: 3, letter: 'C' },
+    { id: '72', arch: 'lower', side: 'left', name: 'Lateral Incisor', quad: '7', toothNumber: 2, letter: 'B' },
+    { id: '71', arch: 'lower', side: 'left', name: 'Central Incisor', quad: '7', toothNumber: 1, letter: 'A' },
+    { id: '81', arch: 'lower', side: 'right', name: 'Central Incisor', quad: '8', toothNumber: 1, letter: 'A' },
+    { id: '82', arch: 'lower', side: 'right', name: 'Lateral Incisor', quad: '8', toothNumber: 2, letter: 'B' },
+    { id: '83', arch: 'lower', side: 'right', name: 'Canine', quad: '8', toothNumber: 3, letter: 'C' },
+    { id: '84', arch: 'lower', side: 'right', name: 'First Molar', quad: '8', toothNumber: 4, letter: 'D' },
+    { id: '85', arch: 'lower', side: 'right', name: 'Second Molar', quad: '8', toothNumber: 5, letter: 'E' },
+    { id: '86', arch: 'lower', side: 'right', name: 'First Permanent Molar', quad: '8', toothNumber: 6 },
+    { id: '87', arch: 'lower', side: 'right', name: 'Second Permanent Molar', quad: '8', toothNumber: 7 },
   ];
 
   const FINDING_OPTIONS = [
@@ -380,6 +388,8 @@
         const path = getToothPath(tooth.name, isUpper ? 'upper' : 'lower');
         const flipY = isUpper ? '' : ' scale(1,-1) translate(0,-44)';
         const numberY = isUpper ? upperY - 8 : lowerY + toothH + 12;
+        const letterY = isUpper ? (numberY - 11) : (lowerY - 10);
+        const letterMarkup = tooth.letter ? `<text x="${x + toothW/2}" y="${letterY}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#a16207">${tooth.letter}</text>` : '';
         const hitY = isUpper ? y - 6 : y - 4;
 const hitH = toothH + 16;
 cells.push(`<g data-tooth-id="${tooth.id}" class="tooth-cell" role="button" tabindex="0" aria-label="Tooth ${tooth.id} ${escapeHtmlAttr(tooth.name)}" data-finding="${find.value || ''}">
@@ -387,7 +397,7 @@ cells.push(`<g data-tooth-id="${tooth.id}" class="tooth-cell" role="button" tabi
           <g transform="translate(${x},${y})${flipY}">
             <path d="${path}" fill="${toothFill}" opacity="${finding ? '0.96' : '0.92'}" stroke="${stroke}" stroke-width="1.5" />
           </g>
-          <text x="${x + toothW/2}" y="${numberY}" text-anchor="middle" font-size="10" font-weight="900" fill="${labelFill}">${tooth.toothNumber}</text>
+          ${letterMarkup}<text x="${x + toothW/2}" y="${numberY}" text-anchor="middle" font-size="10" font-weight="900" fill="${labelFill}">${tooth.toothNumber}</text>
           ${hasMulti ? `<circle cx="${x + toothW - 6}" cy="${numberY - 8}" r="6" fill="#6C5CE7" stroke="#fff" stroke-width="1" /><text x="${x + toothW - 6}" y="${numberY - 5}" text-anchor="middle" font-size="7" font-weight="900" fill="#fff">${multiVals.length}</text>` : ''}
         </g>`);
       });
@@ -738,18 +748,6 @@ cells.push(`<g data-tooth-id="${tooth.id}" class="tooth-cell" role="button" tabi
   }
 
   const modules = {
-    dental: {
-      name: 'Dental / Oral',
-      chartType: 'Dental_Adult_Universal',
-      specialty: 'dentistry',
-      standard: 'Universal Numbering System',
-      numberingSystem: 'universal',
-      render: renderToothChartSvg,
-      renderFinding: renderToothFindingPanel,
-      empty: () => ({ type: 'dental', numberingSystem: 'universal', findings: {} }),
-      describeTarget: describeDentalTarget,
-      coordinatesFor: dentalCoordinates,
-    },
     'dental-fdi': {
       name: 'Dental (Adult) — FDI / ISO 3950',
       chartType: 'Dental_Adult_FDI',

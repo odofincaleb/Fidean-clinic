@@ -224,7 +224,7 @@ function mapAppointment(row: pg.QueryResultRow): Appointment {
 
 function mapQueueEntry(row: pg.QueryResultRow): QueueEntry {
   return { id: row.id, tenantId: row.tenant_id, branchId: row.branch_id, patientId: row.patient_id,
-    serviceId: row.service_id ?? undefined, serviceIds: row.service_ids ?? (row.service_id ? [row.service_id] : []), preferredDoctorMemberId: row.preferred_doctor_member_id ?? undefined, assignedDoctorMemberId: row.assigned_doctor_member_id ?? undefined,
+    serviceId: row.service_id ?? undefined, serviceIds: row.service_ids ?? (row.service_id ? [row.service_id] : []), preferredDoctorMemberId: row.preferred_doctor_member_id ?? undefined, assignedDoctorMemberId: row.assigned_doctor_member_id ?? undefined, attendingRole: row.attending_role ?? undefined,
     queueNumber: row.queue_number, priority: row.priority, status: row.status, consultationId: row.consultation_id ?? undefined,
     arrivedAt: iso(row.arrived_at), calledAt: row.called_at ? iso(row.called_at) : undefined,
     completedAt: row.completed_at ? iso(row.completed_at) : undefined, createdAt: iso(row.created_at) };
@@ -897,8 +897,8 @@ export class PostgresClinicRepository implements ClinicRepository {
       const service = await this.getService(serviceId);
       if (!service || service.tenantId !== input.tenantId) throw notFound('SERVICE_NOT_FOUND');
     }
-    const result = await this.pool.query(`INSERT INTO queue_entries (tenant_id, branch_id, patient_id, service_id, service_ids, preferred_doctor_member_id, queue_number, priority, arrived_at)
-      VALUES ($1, $2, $3, $4, $5, $6, COALESCE((SELECT MAX(queue_number) + 1 FROM queue_entries WHERE branch_id = $2), 1), $7, COALESCE($8, now())) RETURNING *`, [input.tenantId, input.branchId, input.patientId, serviceIds[0], serviceIds, input.preferredDoctorMemberId ?? null, input.priority ?? 0, input.arrivedAt ?? null]);
+    const result = await this.pool.query(`INSERT INTO queue_entries (tenant_id, branch_id, patient_id, service_id, service_ids, preferred_doctor_member_id, attending_role, queue_number, priority, arrived_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE((SELECT MAX(queue_number) + 1 FROM queue_entries WHERE branch_id = $2), 1), $8, COALESCE($9, now())) RETURNING *`, [input.tenantId, input.branchId, input.patientId, serviceIds[0], serviceIds, input.preferredDoctorMemberId ?? null, input.attendingRole ?? null, input.priority ?? 0, input.arrivedAt ?? null]);
     return mapQueueEntry(result.rows[0]);
   }
 
@@ -923,7 +923,7 @@ export class PostgresClinicRepository implements ClinicRepository {
     const patientId = patch.patientId ?? entry.patientId;
     const serviceIds = patch.serviceIds ?? entry.serviceIds ?? (entry.serviceId ? [entry.serviceId] : []);
     if (!serviceIds.length) throw httpError('SERVICE_REQUIRED', 400);
-    const result = await this.pool.query('UPDATE queue_entries SET patient_id=$2, service_id=$3, service_ids=$4, preferred_doctor_member_id=$5, priority=$6 WHERE id=$1 RETURNING *', [queueEntryId, patientId, serviceIds[0], serviceIds, patch.preferredDoctorMemberId ?? entry.preferredDoctorMemberId ?? null, patch.priority ?? entry.priority]);
+    const result = await this.pool.query('UPDATE queue_entries SET patient_id=$2, service_id=$3, service_ids=$4, preferred_doctor_member_id=$5, attending_role=$6, priority=$7 WHERE id=$1 RETURNING *', [queueEntryId, patientId, serviceIds[0], serviceIds, patch.preferredDoctorMemberId ?? entry.preferredDoctorMemberId ?? null, patch.attendingRole ?? entry.attendingRole ?? null, patch.priority ?? entry.priority]);
     return mapQueueEntry(result.rows[0]);
   }
 

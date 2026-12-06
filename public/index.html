@@ -541,6 +541,15 @@
                 <select name="serviceIds" id="queue-service-select" multiple required hidden></select>
               </div>
             </label>
+            <label>Role to attend <select name="attendingRole" id="queue-attending-role">
+              <option value="">Any / unspecified</option>
+              <option value="doctor">Doctor</option>
+              <option value="therapist">Therapist</option>
+              <option value="nurse">Nurse</option>
+              <option value="pharmacist">Pharmacist</option>
+              <option value="radiologist">Radiologist</option>
+              <option value="lab_technician">Lab Technician</option>
+            </select></label>
             <label>Priority <select name="priority"><option value="0">Normal</option><option value="1">Priority</option><option value="2">Urgent</option></select></label>
             <button type="submit">Add to waiting queue</button>
           </form>
@@ -708,6 +717,22 @@
             <div id="consult-treatment-items" class="consult-treatment-items"></div>
           </fieldset>
           <label>Discount Note (to Accountant) <textarea name="discountNote" rows="2" placeholder="Note any discount approved for the patient, e.g. 10% off consultation — for the Accountant."></textarea></label>
+          <div class="specialist-diagram-container" id="encounter-diagram">
+            <div class="specialist-diagram-toggle">
+              <label>Specialist Canvas:</label>
+              <select id="diagram-type" class="diagram-type-select">
+                <option value="">None (general encounter)</option>
+                <option value="dental-fdi">Dental — Adult FDI (ISO 3950)</option>
+                <option value="dental-pediatric">Dental — Pediatric FDI (Kids)</option>
+                <option value="dermatology">Dermatology — Body Surface Map</option>
+                <option value="cardiology">Cardiology — AHA 17-Segment</option>
+                <option value="" disabled>Neurology / ASIA Map coming next</option>
+                <option value="" disabled>Abdomen 9-Region Map coming next</option>
+              </select>
+            </div>
+            <div id="diagram-render-area"></div>
+          </div>
+          <label class="chart-notes-field">Chart notes / annotation summary <textarea name="chartNotes" form="encounter-form" rows="3" placeholder="Add a short explanation of the chart findings or annotation..."></textarea></label>
           <fieldset class="consult-prescription-box">
             <legend>Prescription / procedure item order (optional)</legend>
             <p class="hint">Add medicines, surgical items, or consumables here. They accumulate below and are only sent to Pharmacy when you save the consultation.</p>
@@ -727,23 +752,6 @@
             <div id="consult-rx-items" class="consult-rx-items"></div>
           </fieldset>
         </form>
-        <div class="specialist-diagram-container" id="encounter-diagram">
-          <div class="specialist-diagram-toggle">
-            <label>Specialist Canvas:</label>
-            <select id="diagram-type" class="diagram-type-select">
-              <option value="">None (general encounter)</option>
-              <option value="dental">Dental — Universal (#1–#32)</option>
-              <option value="dental-fdi">Dental — Adult FDI (ISO 3950)</option>
-              <option value="dental-pediatric">Dental — Pediatric FDI (Kids)</option>
-              <option value="dermatology">Dermatology — Body Surface Map</option>
-              <option value="cardiology">Cardiology — AHA 17-Segment</option>
-              <option value="" disabled>Neurology / ASIA Map coming next</option>
-              <option value="" disabled>Abdomen 9-Region Map coming next</option>
-            </select>
-          </div>
-          <div id="diagram-render-area"></div>
-        </div>
-        <label class="chart-notes-field">Chart notes / annotation summary <textarea name="chartNotes" form="encounter-form" rows="3" placeholder="Add a short explanation of the chart findings or annotation..."></textarea></label>
         <div id="consult-appointment-box" class="consult-appointment-box">
           <h4>📅 Book next appointment</h4>
           <p class="hint">Book the follow-up right here. Patient, branch and doctor are taken from this consultation.</p>

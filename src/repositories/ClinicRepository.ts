@@ -41,6 +41,7 @@ export interface QueueEntryInput {
   serviceId?: string;
   serviceIds?: string[];
   preferredDoctorMemberId?: string;
+  attendingRole?: string;
   priority?: number;
   arrivedAt?: string;
 }
@@ -49,6 +50,7 @@ export interface QueueEntryUpdate {
   patientId?: string;
   serviceIds?: string[];
   preferredDoctorMemberId?: string;
+  attendingRole?: string;
   priority?: number;
 }
 

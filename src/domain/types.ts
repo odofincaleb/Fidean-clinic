@@ -138,6 +138,7 @@ export interface QueueEntry {
   serviceIds?: string[];
   preferredDoctorMemberId?: string;
   assignedDoctorMemberId?: string;
+  attendingRole?: string;
   queueNumber: number;
   priority: number;
   status: QueueEntryStatus;

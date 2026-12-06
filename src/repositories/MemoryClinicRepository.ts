@@ -374,7 +374,7 @@ export class MemoryClinicRepository implements ClinicRepository {
     const branchEntries = [...this.queueEntries.values()].filter((x) => x.branchId === input.branchId);
     const entry: QueueEntry = {
       id: nanoid(), tenantId: input.tenantId, branchId: input.branchId, patientId: input.patientId, serviceId: serviceIds[0], serviceIds,
-      preferredDoctorMemberId: input.preferredDoctorMemberId, queueNumber: branchEntries.reduce((n, x) => Math.max(n, x.queueNumber), 0) + 1,
+      preferredDoctorMemberId: input.preferredDoctorMemberId, attendingRole: input.attendingRole, queueNumber: branchEntries.reduce((n, x) => Math.max(n, x.queueNumber), 0) + 1,
       priority: input.priority ?? 0, status: 'waiting', arrivedAt: input.arrivedAt ?? now(), createdAt: now(),
     };
     this.queueEntries.set(entry.id, entry);
@@ -394,6 +394,7 @@ export class MemoryClinicRepository implements ClinicRepository {
     if (patch.patientId) next.patientId = patch.patientId;
     if (patch.serviceIds) { if (!patch.serviceIds.length) throw httpError('SERVICE_REQUIRED', 400); next.serviceIds = patch.serviceIds; next.serviceId = patch.serviceIds[0]; }
     if (patch.preferredDoctorMemberId !== undefined) next.preferredDoctorMemberId = patch.preferredDoctorMemberId || undefined;
+    if (patch.attendingRole !== undefined) next.attendingRole = patch.attendingRole || undefined;
     if (patch.priority !== undefined) next.priority = patch.priority;
     this.queueEntries.set(queueEntryId, next);
     return next;

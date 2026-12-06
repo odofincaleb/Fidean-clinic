@@ -2556,7 +2556,7 @@ document.querySelector('#queue-form').addEventListener('submit', async (event) =
   const response = await fetch('/api/queue', {
     method: 'POST',
     headers: headers(),
-    body: JSON.stringify({ tenantId, branchId: data.branchId, patientId: data.patientId, serviceId: serviceIds[0], serviceIds, priority: Number(data.priority || 0) }),
+    body: JSON.stringify({ tenantId, branchId: data.branchId, patientId: data.patientId, serviceId: serviceIds[0], serviceIds, attendingRole: data.attendingRole || undefined, priority: Number(data.priority || 0) }),
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) { if (error) error.textContent = body.error || 'Unable to add patient to the waiting queue.'; return; }

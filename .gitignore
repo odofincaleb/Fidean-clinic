@@ -3,3 +3,6 @@ dist
 .env
 *.log
 .env.fidean
+ecosystem.staging.config.js
+.env.staging
+ecosystem.staging.config.cjs

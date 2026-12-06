@@ -18,6 +18,7 @@ export type Permission =
   | 'view_ledger'
   | 'view_audit_logs'
   | 'manage_referrals'
+  | 'view_referrals'
   | 'dispense'
   | 'manage_settings';
 

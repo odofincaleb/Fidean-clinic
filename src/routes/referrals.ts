@@ -9,7 +9,7 @@ import type { ClinicRepository } from '../repositories/ClinicRepository.js';
 export function registerReferralsRoutes(app: FastifyInstance, repo: ClinicRepository): void {
   app.get('/api/referrals', async (request) => {
     const auth = await requireAuth(request, repo);
-    assertCan(auth.member, 'manage_referrals');
+    assertCan(auth.member, 'view_referrals');
     const query = z.object({
       patientId: z.string().optional(),
       encounterId: z.string().optional(),

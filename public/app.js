@@ -67,7 +67,7 @@ const ROLE_PERMS = {
   branch_manager: ['manage_staff','manage_branches','manage_appointments','create_appointment','view_patients','write_encounter','view_billing','manage_billing','view_reports','manage_broadcast','send_staff_messages','view_ledger','view_audit_logs','manage_referrals'],
   doctor:  ['view_patients','write_encounter','manage_prescriptions','create_appointment','view_billing','send_staff_messages','manage_referrals'],
   receptionist: ['create_appointment','view_patients'],
-  nurse:   ['view_patients','write_encounter','send_staff_messages','dispense'],
+  nurse:   ['view_patients','write_encounter','create_appointment','send_staff_messages','dispense'],
   accountant: ['view_billing','manage_billing','manage_services','view_reports','view_ledger'],
   store_manager: ['manage_inventory','dispense','send_staff_messages','view_patients','view_reports'],
   pharmacist: ['view_patients','view_billing','manage_billing','manage_inventory','dispense','send_staff_messages','view_ledger'],
@@ -1102,6 +1102,20 @@ function patientLabel(patient) {
   return `${patient.firstName || ''} ${patient.lastName || ''}`.trim() || patient.patientCode || 'Patient';
 }
 
+function renderReferralTasks() {
+  const host = document.querySelector('#referral-task-list');
+  if (!host) return;
+  const refs = (snapshot?.referrals || []).filter((r) => ['pending', 'accepted'].includes(r.status));
+  if (!refs.length) { host.innerHTML = '<p class="hint">No referrals waiting to be scheduled.</p>'; return; }
+  const patients = new Map((snapshot.patients || []).map((p) => [p.id, p]));
+  host.innerHTML = refs.map((r) => {
+    const p = patients.get(r.patientId);
+    const pname = p ? `${p.firstName} ${p.lastName || ''}` : 'Patient record unavailable';
+    const who = r.referralType === 'external_clinic' ? (r.externalClinicName || 'External clinic') : (r.toRole || 'Internal');
+    return `<article class="card-rich"><h3>${escapeHtml(pname)}</h3><p class="card-meta">→ ${escapeHtml(who)} · <span class="badge badge-${r.status}">${r.status}</span></p><p>${escapeHtml(r.reason || '')}</p><div class="notif-actions"><button class="btn-outline btn-sm" data-reftask-appt="${r.id}">Book appointment</button><button class="btn-outline btn-sm" data-reftask-walkin="${r.id}">Add to walk-in</button></div></article>`;
+  }).join('');
+}
+
 function renderWaitingQueue() {
   const host = document.querySelector('#waiting-queue-list');
   if (!host) return;
@@ -1128,7 +1142,7 @@ function renderWaitingQueue() {
         : (entry.status === 'in_progress' && entry.assignedDoctorMemberId === currentMemberId
           ? `<button type="button" data-queue-status="${entry.id}" data-queue-next-status="completed">Complete consultation</button>` : ''));
     const queueCrud = ['waiting', 'called'].includes(entry.status) ? `<button type="button" class="secondary-action" data-queue-edit="${entry.id}">Edit</button><button type="button" class="delete-btn" data-queue-cancel="${entry.id}">Delete</button>` : '';
-    return `<article class="card-rich waiting-queue-card"><div class="queue-main"><strong>#${index + 1} · ${escapeHtml(patientName)}</strong><p>Arrived ${entry.createdAt ? new Date(entry.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''} · ${services.length ? `<strong>${escapeHtml(services.map((service) => service.name).join(' + '))}</strong> · ` : ''}<span class="queue-status">${escapeHtml(status)}</span>${doctor ? ` · ${escapeHtml(docLabel(doctor))}` : ' · Unassigned doctor'}</p></div><div class="card-actions">${recordButton}${actions}${queueCrud}</div></article>`;
+    return `<article class="card-rich waiting-queue-card"><div class="queue-main"><strong>#${index + 1} · ${escapeHtml(patientName)}</strong><p>Arrived ${entry.createdAt ? new Date(entry.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''} · ${services.length ? `<strong>${escapeHtml(services.map((service) => service.name).join(' + '))}</strong> · ` : ''}<span class="queue-status">${escapeHtml(status)}</span>${entry.attendingRole ? ' · Role: ' + escapeHtml(entry.attendingRole) : ''}${doctor ? ` · ${escapeHtml(docLabel(doctor))}` : ' · Unassigned doctor'}</p></div><div class="card-actions">${recordButton}${actions}${queueCrud}</div></article>`;
   }).join('');
   host.querySelectorAll('[data-queue-patient]').forEach((button) => button.addEventListener('click', () => {
     document.querySelector('.sidebar-item[data-tab="patients"]')?.click();
@@ -1624,6 +1638,7 @@ function render() {
     }
     return `<article class="card-rich${item.status === 'pending' ? ' msg-unread' : ''}"><h3>${title}</h3><p class="card-meta"><span class="badge badge-${item.status}">${item.status}</span> · ${item.reason || ''}${pname ? ' · ' + pname : ''}</p><small style="color:var(--text-quaternary)">${fromDoc ? 'From: ' + (fromDoc.displayName || fromDoc.email) : ''} ${toDoc ? '→ To: ' + (toDoc.displayName || toDoc.email) : ''}${item.externalClinicName ? '→ ' + item.externalClinicName : ''}</small><p style="font-size:.78rem;color:var(--text-secondary)">${safeText(item.notes)}</p>${completionLine}${actions ? `<div class="notif-actions">${actions}</div>` : ''}</article>`;
   }).join('') || '';
+  renderReferralTasks();
   document.querySelector('#audit-list').innerHTML = (auditLogs.length ? auditLogs : snapshot.auditLogs || []).map((item) =>
     `<article><h3>${item.action}</h3><p>${item.actorType || 'unknown'} · member ${item.actorMemberId || '-'} · patient ${item.actorPatientAccountId || '-'}</p><p>${item.objectType || ''} ${item.objectId || ''}</p><small>${item.createdAt}</small></article>`
   ).join('') || '<p>No audit logs yet.</p>';
@@ -4646,6 +4661,22 @@ document.addEventListener('click', async (e) => {
     await fetch(`/api/referrals/${refCompleteId}`, { method: 'PATCH', headers: headers(), body: JSON.stringify({ status: 'completed', completionNote: note }) });
     showSuccessToast('Referral completed and recorded.');
     await refresh();
+  }
+  const refTaskApptId = e.target.closest('[data-reftask-appt]')?.dataset?.reftaskAppt;
+  const refTaskWalkinId = e.target.closest('[data-reftask-walkin]')?.dataset?.reftaskWalkin;
+  if (refTaskApptId || refTaskWalkinId) {
+    const ref = (snapshot.referrals || []).find((r) => r.id === (refTaskApptId || refTaskWalkinId));
+    const patientId = ref?.patientId || '';
+    document.querySelector('.sidebar-item[data-tab="appointments"]')?.click();
+    if (refTaskApptId) {
+      renderPatientAutocomplete('appointment-patient-ac', 'patientId', patientId);
+      showSuccessToast('Appointment form opened — patient pre-selected.');
+    } else {
+      renderPatientAutocomplete('queue-patient-ac', 'patientId', patientId);
+      const roleSel = document.querySelector('#queue-attending-role');
+      if (roleSel && ref?.toRole) roleSel.value = ref.toRole;
+      showSuccessToast('Walk-in form opened — patient and attending role pre-selected.');
+    }
   }
   const crReleaseId = e.target.closest('[data-cr-release]')?.dataset?.crRelease;
   const crCloseId = e.target.closest('[data-cr-close]')?.dataset?.crClose;

@@ -6,3 +6,6 @@ dist
 ecosystem.staging.config.js
 .env.staging
 ecosystem.staging.config.cjs
+
+# DB dumps / backups contain sensitive data — never commit
+backups/
